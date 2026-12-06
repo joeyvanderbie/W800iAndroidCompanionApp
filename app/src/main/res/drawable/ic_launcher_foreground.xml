@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A small candybar phone (the W800i) next to a speech bubble -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- phone body -->
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M36,30h20a4,4 0,0 1,4 4v40a4,4 0,0 1,-4 4h-20a4,4 0,0 1,-4 -4v-40a4,4 0,0 1,4 -4z" />
+    <!-- screen -->
+    <path android:fillColor="#1E5AA8"
+        android:pathData="M37,35h18v15h-18z" />
+    <!-- keypad dots -->
+    <path android:fillColor="#F28C00"
+        android:pathData="M39,56h4v3h-4zM44,56h4v3h-4zM49,56h4v3h-4zM39,61h4v3h-4zM44,61h4v3h-4zM49,61h4v3h-4zM39,66h4v3h-4zM44,66h4v3h-4zM49,66h4v3h-4z" />
+    <!-- speech bubble -->
+    <path android:fillColor="#25D366"
+        android:pathData="M62,32h16a4,4 0,0 1,4 4v10a4,4 0,0 1,-4 4h-9l-5,5v-5h-2a4,4 0,0 1,-4 -4v-10a4,4 0,0 1,4 -4z" />
+</vector>

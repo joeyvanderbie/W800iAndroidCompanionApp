@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- MIDlet jar/jad copied out of the assets to be shared over Bluetooth -->
+    <cache-path name="midlet" path="midlet/" />
+</paths>

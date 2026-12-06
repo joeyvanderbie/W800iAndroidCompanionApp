@@ -1,0 +1,34 @@
+package io.github.w800companion
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import java.io.File
+
+/**
+ * The MIDlet (W800Companion.jar) is bundled in the APK's assets. This
+ * copies it to the cache and opens the share sheet, so it can be sent to
+ * the W800i with "Bluetooth"; the W800i then offers to install it.
+ */
+object MidletInstaller {
+    private const val JAR = "W800Companion.jar"
+
+    fun isBundled(context: Context): Boolean =
+        runCatching { context.assets.open("midlet/$JAR").close() }.isSuccess
+
+    fun share(context: Context) {
+        val dir = File(context.cacheDir, "midlet").apply { mkdirs() }
+        val file = File(dir, JAR)
+        context.assets.open("midlet/$JAR").use { input ->
+            file.outputStream().use { input.copyTo(it) }
+        }
+        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType("application/java-archive")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(
+            Intent.createChooser(send, "Send MIDlet to the W800i").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
+}

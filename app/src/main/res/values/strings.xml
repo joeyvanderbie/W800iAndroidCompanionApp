@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">W800 Companion</string>
+    <string name="listener_label">W800 Companion – forward notifications to the W800i</string>
+    <string name="channel_link">Bluetooth link</string>
+    <string name="channel_link_description">Shows that the link to the W800i is active</string>
+</resources>

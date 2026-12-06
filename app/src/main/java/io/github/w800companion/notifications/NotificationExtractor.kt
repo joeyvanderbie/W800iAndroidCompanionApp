@@ -1,0 +1,126 @@
+package io.github.w800companion.notifications
+
+import android.app.Notification
+import android.content.Context
+import android.provider.Telephony
+import android.service.notification.StatusBarNotification
+import androidx.core.app.NotificationCompat
+import io.github.w800companion.Prefs
+import io.github.w800companion.protocol.HandsetText
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/** Decides which notifications are forwarded and turns them into [ForwardedNotification]s. */
+object NotificationExtractor {
+
+    const val WHATSAPP = "com.whatsapp"
+    const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+
+    /** Common SMS apps, in addition to whatever the default SMS app is. */
+    private val KNOWN_SMS_APPS = setOf(
+        "com.google.android.apps.messaging",
+        "com.android.messaging",
+        "com.samsung.android.messaging",
+    )
+
+    private const val MAX_MESSAGES = 5
+
+    private val skippedCategories = setOf(
+        Notification.CATEGORY_PROGRESS,
+        Notification.CATEGORY_SERVICE,
+        Notification.CATEGORY_SYSTEM,
+        Notification.CATEGORY_STATUS,
+        Notification.CATEGORY_TRANSPORT,
+    )
+
+    /** Short tag for the handset, or null if notifications of [pkg] are not forwarded. */
+    fun appTag(pkg: String, prefs: Prefs, defaultSmsPackage: String?): String? = when {
+        pkg == WHATSAPP -> "WA".takeIf { prefs.forwardWhatsApp }
+        pkg == WHATSAPP_BUSINESS -> "WAB".takeIf { prefs.forwardWhatsApp }
+        pkg == defaultSmsPackage || pkg in KNOWN_SMS_APPS -> "SMS".takeIf { prefs.forwardSms }
+        else -> null
+    }
+
+    fun extract(context: Context, sbn: StatusBarNotification, prefs: Prefs): ForwardedNotification? {
+        val tag = appTag(sbn.packageName, prefs, Telephony.Sms.getDefaultSmsPackage(context)) ?: return null
+        val n = sbn.notification
+        if (n.flags and Notification.FLAG_GROUP_SUMMARY != 0) return null
+        val isCall = n.category == Notification.CATEGORY_CALL
+        if (!isCall && n.flags and Notification.FLAG_ONGOING_EVENT != 0) return null
+        if (n.category in skippedCategories) return null
+
+        val extras = n.extras
+        val style = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(n)
+        val rawTitle = extras.getCharSequence(Notification.EXTRA_CONVERSATION_TITLE)
+            ?: style?.conversationTitle
+            ?: extras.getCharSequence(Notification.EXTRA_TITLE)
+        val title = HandsetText.title(rawTitle)
+
+        var lastFromMe = false
+        val rawText: CharSequence? = if (!isCall && style != null && style.messages.isNotEmpty()) {
+            val me = style.user.name?.toString()
+            val messages = style.messages.takeLast(MAX_MESSAGES).map { m ->
+                val sender = m.person?.name?.toString()
+                ChatLine(sender = sender, text = m.text?.toString().orEmpty(), fromMe = m.person == null || sender == me)
+            }
+            lastFromMe = messages.last().fromMe
+            formatChat(messages, title, style.isGroupConversation, meLabel = me ?: "Me")
+        } else {
+            extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                ?: extras.getCharSequence(Notification.EXTRA_TEXT)
+        }
+        val text = HandsetText.text(rawText)
+        if (title.isEmpty() && text.isEmpty()) return null
+
+        val actions = n.actions.orEmpty()
+        val reply = if (isCall) null else findReplyAction(actions)
+        val read = if (isCall) null else findReadAction(actions)
+
+        return ForwardedNotification(
+            key = sbn.key,
+            app = tag,
+            title = title,
+            text = text,
+            time = formatTime(sbn.postTime),
+            lastFromMe = lastFromMe,
+            replyAction = reply,
+            readAction = read,
+        )
+    }
+
+    data class ChatLine(val sender: String?, val text: String, val fromMe: Boolean)
+
+    /**
+     * Formats the last messages of a chat, one per line. In a one-to-one chat
+     * the other person's name is already the title, so only our own messages
+     * get a prefix; in groups every line is prefixed with the sender.
+     */
+    fun formatChat(lines: List<ChatLine>, title: String, isGroup: Boolean, meLabel: String): String =
+        lines.joinToString("\n") { line ->
+            val sender = if (line.fromMe) meLabel else line.sender
+            when {
+                sender.isNullOrEmpty() -> line.text
+                !isGroup && !line.fromMe && (sender == title || title.isEmpty()) -> line.text
+                else -> "$sender: ${line.text}"
+            }
+        }
+
+    private fun findReplyAction(actions: Array<out Notification.Action>): Notification.Action? {
+        val withInput = actions.filter { a -> a.remoteInputs?.any { it.allowFreeFormInput } == true }
+        return withInput.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_REPLY }
+            ?: withInput.firstOrNull()
+    }
+
+    private val readWords = listOf("read", "gelezen", "gelesen", "lu", "leído", "letto")
+
+    private fun findReadAction(actions: Array<out Notification.Action>): Notification.Action? =
+        actions.firstOrNull { it.semanticAction == Notification.Action.SEMANTIC_ACTION_MARK_AS_READ }
+            ?: actions.firstOrNull { a ->
+                a.remoteInputs.isNullOrEmpty() &&
+                    a.title?.toString()?.lowercase()?.let { t -> readWords.any { t.contains(it) } } == true
+            }
+
+    private fun formatTime(millis: Long): String =
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))
+}

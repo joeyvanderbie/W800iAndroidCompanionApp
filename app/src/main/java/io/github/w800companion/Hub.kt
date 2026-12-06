@@ -1,0 +1,257 @@
+package io.github.w800companion
+
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.RemoteInput
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.Bundle
+import android.service.notification.StatusBarNotification
+import android.util.Log
+import io.github.w800companion.calls.CallController
+import io.github.w800companion.link.BluetoothLink
+import io.github.w800companion.notifications.ForwardedNotification
+import io.github.w800companion.notifications.ForwarderListenerService
+import io.github.w800companion.notifications.NotificationExtractor
+import io.github.w800companion.notifications.NotificationStore
+import io.github.w800companion.protocol.CallState
+import io.github.w800companion.protocol.HandsetCommand
+import io.github.w800companion.protocol.HandsetText
+import io.github.w800companion.protocol.Messages
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+/**
+ * Process-wide glue between the three moving parts, which Android creates
+ * independently of each other:
+ *
+ * - [ForwarderListenerService] (bound by the system once notification access is granted)
+ * - [io.github.w800companion.link.CompanionService] which owns the [BluetoothLink] and [CallController]
+ * - the UI, which observes [linkState] and [lastEvent]
+ */
+object Hub {
+    private const val TAG = "Hub"
+
+    lateinit var appContext: Context
+        private set
+    lateinit var prefs: Prefs
+        private set
+
+    val store = NotificationStore()
+
+    private val _linkState = MutableStateFlow<LinkState>(LinkState.Stopped)
+    val linkState: StateFlow<LinkState> = _linkState.asStateFlow()
+
+    /** Last noteworthy event, shown in the UI (e.g. "Reply sent to Anna"). */
+    private val _lastEvent = MutableStateFlow("")
+    val lastEvent: StateFlow<String> = _lastEvent.asStateFlow()
+
+    // These hold the running services' contexts on purpose: they are set by
+    // the services when they start and cleared again in onDestroy /
+    // onListenerDisconnected, so they never outlive their service.
+    @SuppressLint("StaticFieldLeak")
+    @Volatile var link: BluetoothLink? = null
+    @SuppressLint("StaticFieldLeak")
+    @Volatile var calls: CallController? = null
+    @SuppressLint("StaticFieldLeak")
+    @Volatile var listener: ForwarderListenerService? = null
+
+    fun init(context: Context) {
+        appContext = context.applicationContext
+        prefs = Prefs(appContext)
+    }
+
+    fun setLinkState(state: LinkState) {
+        _linkState.value = state
+    }
+
+    private fun event(text: String) {
+        Log.i(TAG, text)
+        _lastEvent.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date()) + "  " + text
+    }
+
+    private fun send(line: String) {
+        link?.send(line)
+    }
+
+    // ------------------------------------------------------------------
+    // Notifications (from the listener)
+    // ------------------------------------------------------------------
+
+    fun onListenerConnected(active: Array<out StatusBarNotification>) {
+        // Forget notifications that disappeared while we were not listening.
+        store.retainOnly(active.map { it.key }.toSet()).forEach { send(Messages.remove(it.id)) }
+        active.forEach { onNotificationPosted(it, alert = false) }
+    }
+
+    fun onNotificationPosted(sbn: StatusBarNotification, alert: Boolean) {
+        val n = sbn.notification
+        // The dialer's incoming-call notification often knows the caller's
+        // name even when it is not in the contacts.
+        if (n.category == Notification.CATEGORY_CALL && sbn.packageName != NotificationExtractor.WHATSAPP) {
+            n.extras.getCharSequence(Notification.EXTRA_TITLE)?.let { calls?.offerCallerName(it.toString()) }
+        }
+        val forwarded = try {
+            NotificationExtractor.extract(appContext, sbn, prefs)
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not read notification from ${sbn.packageName}", e)
+            null
+        } ?: return
+        forward(forwarded, alert)
+    }
+
+    fun onNotificationRemoved(key: String) {
+        store.remove(key)?.let { send(Messages.remove(it.id)) }
+    }
+
+    private fun forward(n: ForwardedNotification, alert: Boolean) {
+        val result = store.upsert(n)
+        result.evicted.forEach { send(Messages.remove(it.id)) }
+        if (!result.changed) return // re-posted without visible change: nothing to send
+        val buzz = alert && !n.lastFromMe
+        send(notifMessage(result.entry, buzz))
+    }
+
+    private fun notifMessage(e: NotificationStore.Entry, alert: Boolean) =
+        Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time)
+
+    // ------------------------------------------------------------------
+    // Calls (from CallController)
+    // ------------------------------------------------------------------
+
+    fun onCallChanged(info: CallController.CallInfo) {
+        if (!prefs.forwardCalls) return
+        send(Messages.call(info.state, info.number, info.name))
+    }
+
+    fun onMissedCall(info: CallController.CallInfo) {
+        if (!prefs.forwardCalls) return
+        val who = info.name.ifEmpty { info.number.ifEmpty { "Unknown number" } }
+        val detail = if (info.name.isNotEmpty() && info.number.isNotEmpty()) "$who\n${info.number}" else who
+        addSynthetic(app = "CALL", title = "Missed call", text = detail)
+        event("Missed call from $who")
+    }
+
+    /** Sends a test message to the handset; replying to it is answered locally. */
+    fun sendTestNotification() {
+        addSynthetic(app = "TEST", title = "W800 Companion", text = "Test message. Reply to check the return path!", replyable = true)
+        event(if (link?.isConnected == true) "Test message sent" else "Test message queued (W800i not connected)")
+    }
+
+    private fun addSynthetic(app: String, title: String, text: String, replyable: Boolean = false) {
+        val key = NotificationStore.SYNTHETIC_PREFIX + app + ":" + System.currentTimeMillis()
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        forward(
+            ForwardedNotification(
+                key = key,
+                app = app,
+                title = HandsetText.title(title),
+                text = HandsetText.text(text),
+                time = time,
+                localReply = replyable,
+            ),
+            alert = true,
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // Handset connection + commands (from CompanionService / BluetoothLink)
+    // ------------------------------------------------------------------
+
+    /** Full state transfer after the W800i (re)connects. */
+    fun sendFullSync() {
+        send(Messages.hello(Build.MODEL))
+        send(Messages.clear())
+        store.snapshot().forEach { send(notifMessage(it, alert = false)) }
+        val call = calls?.current
+        if (call != null && prefs.forwardCalls) send(Messages.call(call.state, call.number, call.name))
+    }
+
+    fun handle(cmd: HandsetCommand) {
+        when (cmd) {
+            is HandsetCommand.Hello -> {
+                val state = _linkState.value
+                if (state is LinkState.Connected) _linkState.value = state.copy(handset = cmd.handsetName)
+                event("W800i says hello (${cmd.handsetName})")
+            }
+            is HandsetCommand.Ping -> send(Messages.pong(cmd.token))
+            HandsetCommand.Pong -> Unit
+            HandsetCommand.Sync -> sendFullSync()
+            HandsetCommand.Answer -> callCommand("Answer") { it.answer() }
+            HandsetCommand.Reject -> callCommand("Reject") { it.reject() }
+            HandsetCommand.Silence -> callCommand("Silence") { it.silence() }
+            is HandsetCommand.Reply -> status(reply(cmd.id, cmd.text))
+            is HandsetCommand.Read -> status(markRead(cmd.id))
+            is HandsetCommand.Dismiss -> status(dismiss(cmd.id))
+            is HandsetCommand.Unknown -> Log.d(TAG, "Ignoring unknown message: ${cmd.line}")
+        }
+    }
+
+    private fun status(message: String?) {
+        if (message != null) send(Messages.status(message))
+    }
+
+    private inline fun callCommand(name: String, action: (CallController) -> String) {
+        val c = calls
+        val result = c?.let(action) ?: "Calls not available"
+        event("$name from W800i: $result")
+        status(result)
+    }
+
+    private fun reply(id: Int, text: String): String {
+        val entry = store.byId(id) ?: return "Message no longer exists"
+        if (entry.n.localReply) {
+            event("Test reply from W800i: $text")
+            return "Test reply received"
+        }
+        val action = entry.n.replyAction ?: return "This message cannot be answered"
+        val inputs = action.remoteInputs ?: return "This message cannot be answered"
+        return try {
+            val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+            val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
+            RemoteInput.addResultsToIntent(inputs, intent, results)
+            RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
+            action.actionIntent.send(appContext, 0, intent)
+            event("Reply sent to ${entry.n.title}")
+            "Reply sent"
+        } catch (e: Exception) {
+            Log.w(TAG, "Reply failed", e)
+            "Reply failed"
+        }
+    }
+
+    private fun markRead(id: Int): String {
+        val entry = store.byId(id) ?: return "Message no longer exists"
+        if (NotificationStore.isSynthetic(entry.n.key)) return removeSynthetic(entry)
+        val action = entry.n.readAction ?: return "Cannot mark as read"
+        return try {
+            action.actionIntent.send()
+            "Marked as read"
+        } catch (e: Exception) {
+            Log.w(TAG, "Mark as read failed", e)
+            "Mark as read failed"
+        }
+    }
+
+    private fun dismiss(id: Int): String? {
+        val entry = store.byId(id) ?: return "Message no longer exists"
+        if (NotificationStore.isSynthetic(entry.n.key)) {
+            removeSynthetic(entry)
+            return null
+        }
+        val l = listener ?: return "Notification access is off"
+        l.cancelNotification(entry.n.key) // onNotificationRemoved sends REMOVE
+        return null
+    }
+
+    private fun removeSynthetic(entry: NotificationStore.Entry): String {
+        store.remove(entry.n.key)
+        send(Messages.remove(entry.id))
+        return "Removed"
+    }
+}
