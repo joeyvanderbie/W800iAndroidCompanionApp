@@ -53,7 +53,7 @@ class CompanionService : Service() {
         } catch (e: Exception) {
             // Missing Bluetooth permission, or not allowed to start from the background.
             Log.e(TAG, "Cannot start foreground service", e)
-            Hub.setLinkState(LinkState.Error("Could not start: ${e.message}"))
+            Hub.event("Could not start: ${e.message}")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -62,6 +62,7 @@ class CompanionService : Service() {
     }
 
     private fun startLink() {
+        Hub.serviceRunning = true
         val callController = CallController(
             context = this,
             onChanged = Hub::onCallChanged,
@@ -106,6 +107,7 @@ class CompanionService : Service() {
     }
 
     override fun onDestroy() {
+        Hub.serviceRunning = false
         link?.stop()
         calls?.stop()
         if (Hub.link === link) Hub.link = null

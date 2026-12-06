@@ -66,11 +66,18 @@ object Hub {
         prefs = Prefs(appContext)
     }
 
+    /** True while CompanionService runs; set by the service itself. */
+    @Volatile var serviceRunning = false
+
     fun setLinkState(state: LinkState) {
+        // After the service stopped, a late update from the Bluetooth thread
+        // must not make the UI believe it is still running.
+        if (!serviceRunning && state != LinkState.Stopped) return
         _linkState.value = state
     }
 
-    private fun event(text: String) {
+    /** Records an event for the status card (and logcat). */
+    fun event(text: String) {
         Log.i(TAG, text)
         _lastEvent.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date()) + "  " + text
     }
