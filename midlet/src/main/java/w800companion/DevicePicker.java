@@ -47,6 +47,10 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         list.setCommandListener(this);
     }
 
+    public Displayable screen() {
+        return list;
+    }
+
     public void show() {
         display.setCurrent(list);
         list.deleteAll();

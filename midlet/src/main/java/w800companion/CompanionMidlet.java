@@ -1,5 +1,7 @@
 package w800companion;
 
+import java.util.Timer;
+import java.util.TimerTask;
 import java.util.Vector;
 
 import javax.microedition.lcdui.Alert;
@@ -41,6 +43,18 @@ public final class CompanionMidlet extends MIDlet
     private final Vector notifs = new Vector(); // of Notif, newest first
 
     private Display display;
+    /**
+     * The screen we last asked for. Display.getCurrent() cannot be used for
+     * this: setCurrent() is asynchronous, so right after it getCurrent() may
+     * still return the old screen (seen in testing when a pop-up arrived just
+     * after the call screen closed). null = hidden / running in background.
+     */
+    private Displayable shown;
+    private long lastScreenChange;
+    private final Timer timer = new Timer();
+
+    /** An Alert set right after another screen switch can get lost (seen in testing); delay it. */
+    private static final long SETTLE_MS = 700;
     private Link link;
     private boolean started;
 
@@ -104,9 +118,9 @@ public final class CompanionMidlet extends MIDlet
 
         link = new Link(this, settings);
         if (settings.address == null) {
-            new DevicePicker(display, this).show();
+            showPicker();
         } else {
-            display.setCurrent(mainList);
+            show(mainList);
             link.start();
         }
     }
@@ -117,6 +131,7 @@ public final class CompanionMidlet extends MIDlet
 
     protected void destroyApp(boolean unconditional) {
         ringing = false;
+        timer.cancel();
         if (link != null) {
             link.stop();
         }
@@ -159,8 +174,8 @@ public final class CompanionMidlet extends MIDlet
         } else if ("CLEAR".equals(type)) {
             notifs.removeAllElements();
             refreshMain();
-            if (display.getCurrent() == detailForm) {
-                display.setCurrent(mainList);
+            if (shown == detailForm) {
+                show(mainList);
             }
         } else if ("NOTIF".equals(type)) {
             Notif n = new Notif();
@@ -195,7 +210,7 @@ public final class CompanionMidlet extends MIDlet
             notifs.removeElementAt(notifs.size() - 1);
         }
         refreshMain();
-        if (detailNotif != null && detailNotif.id.equals(n.id) && display.getCurrent() == detailForm) {
+        if (detailNotif != null && detailNotif.id.equals(n.id) && shown == detailForm) {
             showDetail(n);
         }
         if (n.isNew()) {
@@ -209,8 +224,8 @@ public final class CompanionMidlet extends MIDlet
             notifs.removeElementAt(i);
             refreshMain();
         }
-        if (detailNotif != null && detailNotif.id.equals(id) && display.getCurrent() == detailForm) {
-            display.setCurrent(mainList);
+        if (detailNotif != null && detailNotif.id.equals(id) && shown == detailForm) {
+            show(mainList);
         }
     }
 
@@ -226,11 +241,11 @@ public final class CompanionMidlet extends MIDlet
     /** Vibrate + beep; pop up a short alert when the main list is showing. */
     private void announce(Notif n) {
         display.vibrate(300);
-        Displayable cur = display.getCurrent();
+        Displayable cur = shown;
         if (cur == mainList) {
             Alert a = new Alert(n.appName(), n.title + "\n" + n.preview(), null, AlertType.INFO);
             a.setTimeout(3000);
-            display.setCurrent(a, mainList);
+            show(a, mainList);
         } else {
             AlertType.INFO.playSound(display);
         }
@@ -278,7 +293,7 @@ public final class CompanionMidlet extends MIDlet
         }
         detailForm.addCommand(cmdDismiss);
         detailForm.setCommandListener(this);
-        display.setCurrent(detailForm);
+        show(detailForm);
     }
 
     private void showReply(Notif n) {
@@ -288,7 +303,7 @@ public final class CompanionMidlet extends MIDlet
         replyBox.addCommand(cmdSend);
         replyBox.addCommand(cmdCancel);
         replyBox.setCommandListener(this);
-        display.setCurrent(replyBox);
+        show(replyBox);
     }
 
     // ------------------------------------------------------------------
@@ -310,7 +325,7 @@ public final class CompanionMidlet extends MIDlet
     }
 
     private void showCallScreen(boolean incoming, String number, String name) {
-        Displayable cur = display.getCurrent();
+        Displayable cur = shown;
         if (cur != callForm || callForm == null) {
             beforeCall = (cur == null || cur instanceof Alert) ? mainList : cur;
         }
@@ -330,14 +345,14 @@ public final class CompanionMidlet extends MIDlet
             callForm.addCommand(cmdBack);
         }
         callForm.setCommandListener(this);
-        display.setCurrent(callForm);
+        show(callForm);
     }
 
     private void endCallScreen() {
         ringing = false;
         display.vibrate(0);
-        if (callForm != null && display.getCurrent() == callForm) {
-            display.setCurrent(beforeCall != null ? beforeCall : mainList);
+        if (callForm != null && shown == callForm) {
+            show(beforeCall != null ? beforeCall : mainList);
         }
         callForm = null;
     }
@@ -379,7 +394,7 @@ public final class CompanionMidlet extends MIDlet
             link.start();
             link.reconnect(true);
         }
-        display.setCurrent(mainList);
+        show(mainList);
     }
 
     // ------------------------------------------------------------------
@@ -405,14 +420,14 @@ public final class CompanionMidlet extends MIDlet
                 showDetail((Notif) notifs.elementAt(i));
             }
         } else if (c == cmdHide) {
-            display.setCurrent(null); // Sony Ericsson: run in background
+            show(null); // Sony Ericsson: run in background
         } else if (c == cmdReconnect) {
             link.start();
             link.reconnect(false);
         } else if (c == cmdSync) {
             send(new String[] {"SYNC"});
         } else if (c == cmdChoose) {
-            new DevicePicker(display, this).show();
+            showPicker();
         } else if (c == cmdExit) {
             destroyApp(true);
             notifyDestroyed();
@@ -422,27 +437,27 @@ public final class CompanionMidlet extends MIDlet
     private void detailCommand(Command c) {
         Notif n = detailNotif;
         if (c == cmdBack || n == null) {
-            display.setCurrent(mainList);
+            show(mainList);
         } else if (c == cmdReply) {
             showReply(n);
         } else if (c == cmdRead) {
             if (send(new String[] {"READ", n.id})) {
-                display.setCurrent(mainList);
+                show(mainList);
             }
         } else if (c == cmdDismiss) {
             if (send(new String[] {"DISMISS", n.id})) {
-                display.setCurrent(mainList);
+                show(mainList);
             }
         }
     }
 
     private void replyCommand(Command c) {
         if (c == cmdCancel) {
-            display.setCurrent(detailForm != null ? (Displayable) detailForm : mainList);
+            show(detailForm != null ? (Displayable) detailForm : mainList);
         } else if (c == cmdSend && replyTarget != null) {
             String text = replyBox.getString();
             if (text.length() > 0 && send(new String[] {"REPLY", replyTarget.id, text})) {
-                display.setCurrent(mainList);
+                show(mainList);
             }
         }
     }
@@ -459,7 +474,7 @@ public final class CompanionMidlet extends MIDlet
             display.vibrate(0);
             send(new String[] {"SILENCE"});
         } else if (c == cmdBack) {
-            display.setCurrent(beforeCall != null ? beforeCall : mainList);
+            show(beforeCall != null ? beforeCall : mainList);
         }
     }
 
@@ -472,13 +487,45 @@ public final class CompanionMidlet extends MIDlet
         return false;
     }
 
+    private void showPicker() {
+        DevicePicker picker = new DevicePicker(display, this);
+        shown = picker.screen();
+        picker.show();
+    }
+
+    private void show(Displayable d) {
+        shown = d;
+        lastScreenChange = System.currentTimeMillis();
+        display.setCurrent(d);
+    }
+
+    private void show(final Alert a, final Displayable next) {
+        shown = next;
+        long wait = lastScreenChange + SETTLE_MS - System.currentTimeMillis();
+        if (wait <= 0) {
+            display.setCurrent(a, next);
+            return;
+        }
+        timer.schedule(new TimerTask() {
+            public void run() {
+                display.callSerially(new Runnable() {
+                    public void run() {
+                        if (shown == next) { // still on the same screen
+                            display.setCurrent(a, next);
+                        }
+                    }
+                });
+            }
+        }, wait);
+    }
+
     private void info(String text) {
-        Displayable next = display.getCurrent();
+        Displayable next = shown;
         if (next == null || next instanceof Alert) {
             next = mainList;
         }
         Alert a = new Alert("W800 Companion", text, null, AlertType.INFO);
         a.setTimeout(2000);
-        display.setCurrent(a, next);
+        show(a, next);
     }
 }
