@@ -1,0 +1,116 @@
+# Wire protocol (version 1)
+
+The Android app and the W800i MIDlet talk over a single Bluetooth **RFCOMM**
+(serial port) connection. The protocol is deliberately tiny and text based so
+that it can be implemented with nothing more than CLDC 1.1 on a 2005 phone.
+
+## Transport
+
+| Item | Value |
+|---|---|
+| Bluetooth profile | RFCOMM / SPP-style stream socket |
+| Server | Android phone (`listenUsingRfcommWithServiceRecord`) |
+| Client | W800i MIDlet (JSR-82 `searchServices` + `Connector.open`) |
+| Service UUID | `ea7d8d83-09a2-44c3-8b7d-d12b6f897e9d` (JSR-82 form `EA7D8D8309A244C38B7DD12B6F897E9D`) |
+| Service name | `W800 Companion` |
+
+Only devices that are **paired (bonded)** with the Android phone are accepted.
+The RFCOMM channel number is assigned dynamically by Android, which is why the
+MIDlet looks the service up by UUID (SDP) instead of hard-coding a channel. The
+MIDlet caches the resulting `btspp://` URL and re-runs the SDP search when the
+cached URL stops working.
+
+## Framing
+
+* Every message is **one line** of **UTF-8** text terminated by `\n` (LF, 0x0A).
+* A line consists of **fields separated by `|`**. The first field is the
+  message type.
+* Field values are escaped so they can never contain a raw `|` or LF:
+
+  | Character | Escaped as |
+  |---|---|
+  | `\` | `\\` |
+  | `\|` | `\p` |
+  | LF (newline) | `\n` |
+  | CR | *(dropped)* |
+
+  Any other `\x` sequence decodes to `x`.
+* Receivers **ignore unknown message types** and extra trailing fields, so new
+  messages can be added without breaking older builds.
+* Maximum line length is 4096 bytes; the MIDlet drops longer lines.
+
+## Messages: phone → handset (Android → W800i)
+
+| Type | Fields | Meaning |
+|---|---|---|
+| `HELLO` | `version`, `phoneName` | Sent right after the connection is accepted. |
+| `PING` | `token` | Keep-alive (every 25 s). The handset answers `PONG` with the same token. |
+| `PONG` | `token` | Answer to a handset `PING`. |
+| `CLEAR` | – | Forget all notifications; a full re-sync of `NOTIF` messages follows. |
+| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time` | Add or replace notification `id`. |
+| `REMOVE` | `id` | Notification `id` is gone (read / dismissed on the phone). |
+| `CALL` | `state`, `number`, `name` | Phone call state changed. |
+| `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
+
+Field details:
+
+* `id` – small decimal integer chosen by the phone, unique while the
+  notification exists. Much shorter than Android notification keys.
+* `app` – short tag shown on the handset: `WA` (WhatsApp), `WAB` (WhatsApp
+  Business), `SMS`, `CALL` (missed call entries).
+* `text` – may contain newlines (escaped as `\n`), e.g. the last few messages
+  of a chat as `Sender: message` lines. Already simplified for the W800i font:
+  emoji become `*`, typographic quotes/dashes become ASCII.
+* `flags` – a string of single-letter flags:
+  * `R` – can be replied to (`REPLY` will work)
+  * `M` – can be marked as read (`READ` will work)
+  * `N` – new or changed content: the handset should vibrate/beep. Absent when
+    a notification is only re-sent (e.g. during the `CLEAR` re-sync).
+* `time` – display time, `HH:mm`, in the phone's time zone.
+* `state` (for `CALL`) – one of
+  * `RINGING` – incoming call ringing on the phone
+  * `ACTIVE` – a call is in progress (answered or outgoing)
+  * `IDLE` – no call
+  `number` and `name` may be empty when unknown. A missed call additionally
+  produces a `NOTIF` with app `CALL`.
+
+## Messages: handset → phone (W800i → Android)
+
+| Type | Fields | Meaning |
+|---|---|---|
+| `HELLO` | `version`, `handsetName` | Sent right after connecting (`handsetName` is `microedition.platform`). |
+| `PING` / `PONG` | `token` | Keep-alive, as above. |
+| `SYNC` | – | Ask for `CLEAR` + full re-sync. |
+| `ANSWER` | – | Answer the ringing call (audio stays on the Android phone / its headset). |
+| `REJECT` | – | Reject the ringing call or hang up the active call. |
+| `SILENCE` | – | Mute the ringer of the current incoming call. |
+| `REPLY` | `id`, `text` | Send `text` through the notification's inline-reply action. |
+| `READ` | `id` | Trigger the notification's "mark as read" action. |
+| `DISMISS` | `id` | Dismiss the notification on the phone. |
+
+## Example session
+
+```
+→ = phone to handset, ← = handset to phone
+
+→ HELLO|1|Fairphone 6
+← HELLO|1|SonyEricssonW800i/R1BD001
+→ CLEAR
+→ NOTIF|3|WA|Anna|Anna: Hoi!\nAnna: Bel je straks?|RM|14:02
+→ CALL|IDLE||
+→ NOTIF|4|WA|Family|Piet: Etenstijd \p 18:00|RMN|14:05
+← REPLY|4|Ben onderweg
+→ STATUS|Reply sent
+→ CALL|RINGING|+31612345678|Anna
+← ANSWER
+→ CALL|ACTIVE|+31612345678|Anna
+→ CALL|IDLE||
+→ PING|17
+← PONG|17
+```
+
+## Test vectors
+
+`docs/protocol-test-vectors.txt` contains encoded/decoded pairs. Both the
+Kotlin unit tests (`app/src/test`) and the MIDlet codec test (`midlet/src/test`)
+run against this file, so the two implementations cannot drift apart.
