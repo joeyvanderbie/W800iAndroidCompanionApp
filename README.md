@@ -94,8 +94,14 @@ does and does not work.
 
 ## License
 
-No license has been chosen yet. Until one is added, all rights are reserved by
-the author.
+Copyright (C) 2026 Joey van der Bie
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the **GNU General Public License version 3** or (at your option)
+any later version. See [LICENSE](LICENSE).
+
+In short: anyone who distributes this app or a modified version of it must
+make the full source code available under the same license.
 
 "Sony Ericsson", "W800i" and "WhatsApp" are trademarks of their respective
 owners. This project is not affiliated with them.
