@@ -1,0 +1,484 @@
+package w800companion;
+
+import java.util.Vector;
+
+import javax.microedition.lcdui.Alert;
+import javax.microedition.lcdui.AlertType;
+import javax.microedition.lcdui.Command;
+import javax.microedition.lcdui.CommandListener;
+import javax.microedition.lcdui.Display;
+import javax.microedition.lcdui.Displayable;
+import javax.microedition.lcdui.Form;
+import javax.microedition.lcdui.List;
+import javax.microedition.lcdui.StringItem;
+import javax.microedition.lcdui.TextBox;
+import javax.microedition.lcdui.TextField;
+import javax.microedition.lcdui.Ticker;
+import javax.microedition.midlet.MIDlet;
+
+/**
+ * W800 Companion: shows calls, SMS and WhatsApp notifications from an
+ * Android phone on a Sony Ericsson W800i (or any MIDP 2.0 + JSR-82 phone).
+ *
+ * <p>Screens (all high-level LCDUI so the phone's own look and T9 input are
+ * used):</p>
+ * <ul>
+ *   <li>main list - newest notification first, connection state in the title</li>
+ *   <li>detail form - full text, Reply / Mark read / Dismiss</li>
+ *   <li>reply text box</li>
+ *   <li>call screen - Answer / Reject / Silence, or Hang up during a call</li>
+ * </ul>
+ *
+ * <p>All network callbacks arrive on background threads and are moved to the
+ * UI thread with {@link Display#callSerially(Runnable)}.</p>
+ */
+public final class CompanionMidlet extends MIDlet
+        implements CommandListener, Link.Listener, DevicePicker.Callback {
+
+    private static final int MAX_NOTIFS = 30;
+
+    private final Settings settings = new Settings();
+    private final Vector notifs = new Vector(); // of Notif, newest first
+
+    private Display display;
+    private Link link;
+    private boolean started;
+
+    private int linkState = Link.OFFLINE;
+    private String linkDetail = "Starting...";
+
+    private List mainList;
+    private Form detailForm;
+    private Notif detailNotif;
+    private TextBox replyBox;
+    private Notif replyTarget;
+
+    private Form callForm;
+    private Displayable beforeCall;
+    private volatile boolean ringing;
+    private volatile boolean silenced;
+    private volatile int ringGeneration;
+
+    // Main list
+    private final Command cmdOpen = new Command("Open", Command.OK, 1);
+    private final Command cmdHide = new Command("Hide", Command.BACK, 1);
+    private final Command cmdReconnect = new Command("Reconnect", Command.SCREEN, 2);
+    private final Command cmdSync = new Command("Refresh list", Command.SCREEN, 3);
+    private final Command cmdChoose = new Command("Choose phone", Command.SCREEN, 4);
+    private final Command cmdExit = new Command("Exit", Command.EXIT, 5);
+    // Detail
+    private final Command cmdReply = new Command("Reply", Command.OK, 1);
+    private final Command cmdBack = new Command("Back", Command.BACK, 1);
+    private final Command cmdRead = new Command("Mark read", Command.SCREEN, 2);
+    private final Command cmdDismiss = new Command("Dismiss", Command.SCREEN, 3);
+    // Reply
+    private final Command cmdSend = new Command("Send", Command.OK, 1);
+    private final Command cmdCancel = new Command("Cancel", Command.BACK, 1);
+    // Call
+    private final Command cmdAnswer = new Command("Answer", Command.OK, 1);
+    private final Command cmdReject = new Command("Reject", Command.BACK, 1);
+    private final Command cmdSilence = new Command("Silence", Command.SCREEN, 2);
+    private final Command cmdHangUp = new Command("Hang up", Command.OK, 1);
+
+    // ------------------------------------------------------------------
+    // MIDlet lifecycle
+    // ------------------------------------------------------------------
+
+    protected void startApp() {
+        if (started) {
+            return; // resumed: the phone restores the current screen
+        }
+        started = true;
+        display = Display.getDisplay(this);
+        settings.load();
+
+        mainList = new List("W800 Companion", List.IMPLICIT);
+        mainList.setSelectCommand(cmdOpen);
+        mainList.addCommand(cmdHide);
+        mainList.addCommand(cmdReconnect);
+        mainList.addCommand(cmdSync);
+        mainList.addCommand(cmdChoose);
+        mainList.addCommand(cmdExit);
+        mainList.setCommandListener(this);
+        refreshMain();
+
+        link = new Link(this, settings);
+        if (settings.address == null) {
+            new DevicePicker(display, this).show();
+        } else {
+            display.setCurrent(mainList);
+            link.start();
+        }
+    }
+
+    protected void pauseApp() {
+        // Keep running: the Bluetooth link stays up while minimised.
+    }
+
+    protected void destroyApp(boolean unconditional) {
+        ringing = false;
+        if (link != null) {
+            link.stop();
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // Callbacks from the link (background threads)
+    // ------------------------------------------------------------------
+
+    public void linkStateChanged(final int state, final String detail) {
+        display.callSerially(new Runnable() {
+            public void run() {
+                linkState = state;
+                linkDetail = detail;
+                if (state != Link.CONNECTED && ringing) {
+                    // Lost the phone while ringing: stop buzzing.
+                    endCallScreen();
+                }
+                refreshMainTitle();
+            }
+        });
+    }
+
+    public void lineReceived(final String[] f) {
+        display.callSerially(new Runnable() {
+            public void run() {
+                handleLine(f);
+            }
+        });
+    }
+
+    private void handleLine(String[] f) {
+        String type = f[0];
+        if ("HELLO".equals(type)) {
+            String phone = Codec.field(f, 2);
+            if (phone.length() > 0 && !phone.equals(settings.name)) {
+                settings.name = phone;
+                settings.save();
+            }
+        } else if ("CLEAR".equals(type)) {
+            notifs.removeAllElements();
+            refreshMain();
+            if (display.getCurrent() == detailForm) {
+                display.setCurrent(mainList);
+            }
+        } else if ("NOTIF".equals(type)) {
+            Notif n = new Notif();
+            n.id = Codec.field(f, 1);
+            n.app = Codec.field(f, 2);
+            n.title = Codec.field(f, 3);
+            n.text = Codec.field(f, 4);
+            n.flags = Codec.field(f, 5);
+            n.time = Codec.field(f, 6);
+            onNotif(n);
+        } else if ("REMOVE".equals(type)) {
+            onRemove(Codec.field(f, 1));
+        } else if ("CALL".equals(type)) {
+            onCall(Codec.field(f, 1), Codec.field(f, 2), Codec.field(f, 3));
+        } else if ("STATUS".equals(type)) {
+            info(Codec.field(f, 1));
+        }
+        // PONG and unknown types are ignored.
+    }
+
+    // ------------------------------------------------------------------
+    // Notifications
+    // ------------------------------------------------------------------
+
+    private void onNotif(Notif n) {
+        int old = indexOf(n.id);
+        if (old >= 0) {
+            notifs.removeElementAt(old);
+        }
+        notifs.insertElementAt(n, 0);
+        while (notifs.size() > MAX_NOTIFS) {
+            notifs.removeElementAt(notifs.size() - 1);
+        }
+        refreshMain();
+        if (detailNotif != null && detailNotif.id.equals(n.id) && display.getCurrent() == detailForm) {
+            showDetail(n);
+        }
+        if (n.isNew()) {
+            announce(n);
+        }
+    }
+
+    private void onRemove(String id) {
+        int i = indexOf(id);
+        if (i >= 0) {
+            notifs.removeElementAt(i);
+            refreshMain();
+        }
+        if (detailNotif != null && detailNotif.id.equals(id) && display.getCurrent() == detailForm) {
+            display.setCurrent(mainList);
+        }
+    }
+
+    private int indexOf(String id) {
+        for (int i = 0; i < notifs.size(); i++) {
+            if (((Notif) notifs.elementAt(i)).id.equals(id)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /** Vibrate + beep; pop up a short alert when the main list is showing. */
+    private void announce(Notif n) {
+        display.vibrate(300);
+        Displayable cur = display.getCurrent();
+        if (cur == mainList) {
+            Alert a = new Alert(n.appName(), n.title + "\n" + n.preview(), null, AlertType.INFO);
+            a.setTimeout(3000);
+            display.setCurrent(a, mainList);
+        } else {
+            AlertType.INFO.playSound(display);
+        }
+    }
+
+    private void refreshMain() {
+        int sel = mainList.getSelectedIndex();
+        mainList.deleteAll();
+        for (int i = 0; i < notifs.size(); i++) {
+            mainList.append(((Notif) notifs.elementAt(i)).label(), null);
+        }
+        if (notifs.isEmpty()) {
+            mainList.append("(no messages)", null);
+        }
+        if (sel >= 0 && mainList.size() > 0) {
+            mainList.setSelectedIndex(sel < mainList.size() ? sel : mainList.size() - 1, true);
+        }
+        refreshMainTitle();
+    }
+
+    private void refreshMainTitle() {
+        if (linkState == Link.CONNECTED) {
+            mainList.setTitle(notifs.isEmpty() ? "Connected" : "Connected (" + notifs.size() + ")");
+            mainList.setTicker(null);
+        } else {
+            mainList.setTitle(linkState == Link.OFFLINE ? "Offline" : "Connecting");
+            mainList.setTicker(new Ticker(linkDetail));
+        }
+    }
+
+    private void showDetail(Notif n) {
+        detailNotif = n;
+        detailForm = new Form(n.appName());
+        detailForm.append(new StringItem("From: ", n.title));
+        if (n.time.length() > 0) {
+            detailForm.append(new StringItem("Time: ", n.time));
+        }
+        detailForm.append(new StringItem(null, "\n" + n.text));
+        if (n.canReply()) {
+            detailForm.addCommand(cmdReply);
+        }
+        detailForm.addCommand(cmdBack);
+        if (n.canMarkRead()) {
+            detailForm.addCommand(cmdRead);
+        }
+        detailForm.addCommand(cmdDismiss);
+        detailForm.setCommandListener(this);
+        display.setCurrent(detailForm);
+    }
+
+    private void showReply(Notif n) {
+        replyTarget = n;
+        String t = n.title.length() > 20 ? n.title.substring(0, 20) : n.title;
+        replyBox = new TextBox("To " + t, "", 500, TextField.ANY);
+        replyBox.addCommand(cmdSend);
+        replyBox.addCommand(cmdCancel);
+        replyBox.setCommandListener(this);
+        display.setCurrent(replyBox);
+    }
+
+    // ------------------------------------------------------------------
+    // Calls
+    // ------------------------------------------------------------------
+
+    private void onCall(String state, String number, String name) {
+        if ("RINGING".equals(state)) {
+            showCallScreen(true, number, name);
+            if (!ringing) {
+                startRinging();
+            }
+        } else if ("ACTIVE".equals(state)) {
+            ringing = false;
+            showCallScreen(false, number, name);
+        } else {
+            endCallScreen();
+        }
+    }
+
+    private void showCallScreen(boolean incoming, String number, String name) {
+        Displayable cur = display.getCurrent();
+        if (cur != callForm || callForm == null) {
+            beforeCall = (cur == null || cur instanceof Alert) ? mainList : cur;
+        }
+        callForm = new Form(incoming ? "Incoming call" : "In call");
+        String who = name.length() > 0 ? name : (number.length() > 0 ? number : "Unknown number");
+        callForm.append(new StringItem(null, who));
+        if (name.length() > 0 && number.length() > 0) {
+            callForm.append(new StringItem(null, "\n" + number));
+        }
+        if (incoming) {
+            callForm.addCommand(cmdAnswer);
+            callForm.addCommand(cmdReject);
+            callForm.addCommand(cmdSilence);
+        } else {
+            callForm.append(new StringItem(null, "\n(audio on the Android phone)"));
+            callForm.addCommand(cmdHangUp);
+            callForm.addCommand(cmdBack);
+        }
+        callForm.setCommandListener(this);
+        display.setCurrent(callForm);
+    }
+
+    private void endCallScreen() {
+        ringing = false;
+        display.vibrate(0);
+        if (callForm != null && display.getCurrent() == callForm) {
+            display.setCurrent(beforeCall != null ? beforeCall : mainList);
+        }
+        callForm = null;
+    }
+
+    private void startRinging() {
+        ringing = true;
+        silenced = false;
+        final int generation = ++ringGeneration; // an older buzzer thread must stop
+        new Thread() {
+            public void run() {
+                while (ringing && generation == ringGeneration) {
+                    if (!silenced) {
+                        display.vibrate(800);
+                        display.flashBacklight(800);
+                        AlertType.ALARM.playSound(display);
+                    }
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException e) {
+                        return;
+                    }
+                }
+            }
+        }.start();
+    }
+
+    // ------------------------------------------------------------------
+    // Device picker
+    // ------------------------------------------------------------------
+
+    public void devicePicked(String address, String name) {
+        if (address != null) {
+            settings.address = address;
+            settings.name = name;
+            settings.serviceUrl = null;
+            settings.save();
+            notifs.removeAllElements();
+            refreshMain();
+            link.start();
+            link.reconnect(true);
+        }
+        display.setCurrent(mainList);
+    }
+
+    // ------------------------------------------------------------------
+    // Commands
+    // ------------------------------------------------------------------
+
+    public void commandAction(Command c, Displayable d) {
+        if (d == mainList) {
+            mainCommand(c);
+        } else if (d == detailForm) {
+            detailCommand(c);
+        } else if (d == replyBox) {
+            replyCommand(c);
+        } else if (d == callForm) {
+            callCommand(c);
+        }
+    }
+
+    private void mainCommand(Command c) {
+        if (c == cmdOpen) {
+            int i = mainList.getSelectedIndex();
+            if (i >= 0 && i < notifs.size()) {
+                showDetail((Notif) notifs.elementAt(i));
+            }
+        } else if (c == cmdHide) {
+            display.setCurrent(null); // Sony Ericsson: run in background
+        } else if (c == cmdReconnect) {
+            link.start();
+            link.reconnect(false);
+        } else if (c == cmdSync) {
+            send(new String[] {"SYNC"});
+        } else if (c == cmdChoose) {
+            new DevicePicker(display, this).show();
+        } else if (c == cmdExit) {
+            destroyApp(true);
+            notifyDestroyed();
+        }
+    }
+
+    private void detailCommand(Command c) {
+        Notif n = detailNotif;
+        if (c == cmdBack || n == null) {
+            display.setCurrent(mainList);
+        } else if (c == cmdReply) {
+            showReply(n);
+        } else if (c == cmdRead) {
+            if (send(new String[] {"READ", n.id})) {
+                display.setCurrent(mainList);
+            }
+        } else if (c == cmdDismiss) {
+            if (send(new String[] {"DISMISS", n.id})) {
+                display.setCurrent(mainList);
+            }
+        }
+    }
+
+    private void replyCommand(Command c) {
+        if (c == cmdCancel) {
+            display.setCurrent(detailForm != null ? (Displayable) detailForm : mainList);
+        } else if (c == cmdSend && replyTarget != null) {
+            String text = replyBox.getString();
+            if (text.length() > 0 && send(new String[] {"REPLY", replyTarget.id, text})) {
+                display.setCurrent(mainList);
+            }
+        }
+    }
+
+    private void callCommand(Command c) {
+        if (c == cmdAnswer) {
+            ringing = false;
+            send(new String[] {"ANSWER"});
+        } else if (c == cmdReject || c == cmdHangUp) {
+            ringing = false;
+            send(new String[] {"REJECT"});
+        } else if (c == cmdSilence) {
+            silenced = true;
+            display.vibrate(0);
+            send(new String[] {"SILENCE"});
+        } else if (c == cmdBack) {
+            display.setCurrent(beforeCall != null ? beforeCall : mainList);
+        }
+    }
+
+    /** Sends a message, or shows "Not connected" and returns false. */
+    private boolean send(String[] fields) {
+        if (link.send(fields)) {
+            return true;
+        }
+        info("Not connected to the phone");
+        return false;
+    }
+
+    private void info(String text) {
+        Displayable next = display.getCurrent();
+        if (next == null || next instanceof Alert) {
+            next = mainList;
+        }
+        Alert a = new Alert("W800 Companion", text, null, AlertType.INFO);
+        a.setTimeout(2000);
+        display.setCurrent(a, next);
+    }
+}
