@@ -1,0 +1,42 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # APK (debug + release), MIDlet, unit tests and lint.
+      # The runner image ships the Android SDK; missing platforms are installed by AGP.
+      - name: Build and test
+        run: ./gradlew build --console=plain
+
+      - name: Upload APK and MIDlet
+        uses: actions/upload-artifact@v4
+        with:
+          name: w800-companion
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            midlet/build/dist/W800Companion.jar
+            midlet/build/dist/W800Companion.jad
+
+      - name: Upload test and lint reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            midlet/build/reports/
