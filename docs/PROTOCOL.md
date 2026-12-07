@@ -64,8 +64,11 @@ Field details:
 * `flags` – a string of single-letter flags:
   * `R` – can be replied to (`REPLY` will work)
   * `M` – can be marked as read (`READ` will work)
-  * `N` – new or changed content: the handset should vibrate/beep. Absent when
-    a notification is only re-sent (e.g. during the `CLEAR` re-sync).
+  * `N` – a new message: the handset should pop up, vibrate and beep. Only set
+    when the newest message is newer than the one already alerted for that chat
+    and at most 10 minutes old, so messaging apps re-posting their
+    notifications (and re-syncs) never make the handset pop up. The handset
+    also ignores `N` when the content is identical to what it already has.
 * `time` – display time, `HH:mm`, in the phone's time zone.
 * `count` – number of unread messages in this chat: the messages after our own
   last message, so `0` right after replying. Shown as `Anna (2)` and summed in
@@ -96,7 +99,7 @@ Field details:
 | Type | Fields | Meaning |
 |---|---|---|
 | `HELLO` | `version`, `handsetName` | Sent right after connecting (`handsetName` is `microedition.platform`). |
-| `PING` / `PONG` | `token` | Keep-alive, as above. |
+| `PING` / `PONG` | `token` | Keep-alive, as above. The handset pings every 30 s too (MIDlet 1.6.1+): the phone's own pings stall while Android sleeps with the screen off, but incoming Bluetooth data wakes it, so it always answers. |
 | `SYNC` | – | Ask for `CLEAR` + full re-sync. |
 | `ANSWER` | – | Answer the ringing call (audio stays on the Android phone / its headset). |
 | `REJECT` | – | Reject the ringing call or hang up the active call. |

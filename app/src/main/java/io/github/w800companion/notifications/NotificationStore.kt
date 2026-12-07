@@ -11,6 +11,8 @@ data class ForwardedNotification(
     val time: String,
     /** Date and time for the chat header, e.g. "07-Dec-26 08:42". */
     val date: String = "",
+    /** When the newest message in this notification was sent (ms since epoch). */
+    val newestMessageAt: Long = 0,
     /** True when the newest message is our own (e.g. right after replying): no buzz. */
     val lastFromMe: Boolean = false,
     /** Unread messages in this chat, shown on the handset as "Anna (2)". */

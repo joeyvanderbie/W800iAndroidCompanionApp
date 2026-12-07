@@ -45,7 +45,14 @@ public final class Link implements Runnable, DiscoveryListener {
     public static final String PROTOCOL_VERSION = "1";
 
     private static final int MAX_LINE = 8192;
-    private static final long LINK_TIMEOUT_MS = 80000L;
+    private static final long LINK_TIMEOUT_MS = 90000L;
+    /**
+     * The handset pings too. The Android phone's own pings stall when it
+     * sleeps with the screen off, which used to make this side give up and
+     * reconnect every few minutes; incoming Bluetooth data wakes the phone,
+     * so it always answers our ping.
+     */
+    private static final long PING_INTERVAL_MS = 30000L;
     private static final long SEARCH_TIMEOUT_MS = 40000L;
     private static final long[] BACKOFF_MS = {3000L, 5000L, 10000L, 20000L, 30000L};
 
@@ -235,7 +242,16 @@ public final class Link implements Runnable, DiscoveryListener {
     }
 
     private void writerLoop() {
+        long lastPing = System.currentTimeMillis();
+        int pingToken = 0;
         while (connected && running) {
+            long now = System.currentTimeMillis();
+            if (now - lastPing >= PING_INTERVAL_MS) {
+                lastPing = now;
+                synchronized (outQueue) {
+                    outQueue.addElement(Codec.join(new String[] {"PING", "h" + (++pingToken)}));
+                }
+            }
             String line = null;
             synchronized (outQueue) {
                 if (outQueue.isEmpty()) {

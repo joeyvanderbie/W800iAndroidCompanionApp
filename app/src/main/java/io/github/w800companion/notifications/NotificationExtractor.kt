@@ -60,6 +60,8 @@ object NotificationExtractor {
         var lastFromMe = false
         var unread = n.number.takeIf { it > 0 } ?: 1
         var chat = ""
+        // Time of the newest message: decides whether the W800i should buzz.
+        var newestAt = n.`when`.takeIf { it > 0 } ?: sbn.postTime
         val rawText: CharSequence? = if (!isCall && style != null && style.messages.isNotEmpty()) {
             val me = style.user.name?.toString()
             val all = style.messages.map { m ->
@@ -67,6 +69,7 @@ object NotificationExtractor {
                 ChatLine(sender = sender, text = m.text?.toString().orEmpty(), fromMe = m.person == null || sender == me)
             }
             lastFromMe = all.last().fromMe
+            style.messages.last().timestamp.takeIf { it > 0 }?.let { newestAt = it }
             unread = unreadCount(all)
             // All messages Android has; chatField keeps as many recent ones as fit.
             chat = chatField(all, title, meLabel = me ?: "Me")
@@ -93,6 +96,7 @@ object NotificationExtractor {
             text = text,
             time = formatTime(sbn.postTime),
             date = formatDate(sbn.postTime),
+            newestMessageAt = newestAt,
             lastFromMe = lastFromMe,
             count = unread,
             chat = chat,

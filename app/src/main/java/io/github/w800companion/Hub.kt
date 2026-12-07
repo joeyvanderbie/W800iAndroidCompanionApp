@@ -13,6 +13,7 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import io.github.w800companion.calls.CallController
 import io.github.w800companion.link.BluetoothLink
+import io.github.w800companion.notifications.AlertPolicy
 import io.github.w800companion.notifications.ForwardedNotification
 import io.github.w800companion.notifications.ForwarderListenerService
 import io.github.w800companion.notifications.NotificationExtractor
@@ -122,9 +123,13 @@ object Hub {
         val result = store.upsert(n)
         result.evicted.forEach { send(Messages.remove(it.id)) }
         if (!result.changed) return // re-posted without visible change: nothing to send
-        val buzz = alert && !n.lastFromMe
+        val buzz = alert && !n.lastFromMe && alertPolicy.shouldAlert(n.key, n.newestMessageAt, System.currentTimeMillis())
+        if (buzz) event("New message from ${n.title} → W800i alerted")
         send(notifMessage(result.entry, buzz))
     }
+
+    /** Decides when the W800i may buzz and pop up; see [AlertPolicy]. */
+    private val alertPolicy = AlertPolicy()
 
     private fun notifMessage(e: NotificationStore.Entry, alert: Boolean) =
         Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time, e.n.count, e.n.chat, e.n.date)
@@ -163,6 +168,7 @@ object Hub {
                 text = HandsetText.text(text),
                 time = time,
                 date = NotificationExtractor.formatDate(System.currentTimeMillis()),
+                newestMessageAt = System.currentTimeMillis(),
                 localReply = replyable,
             ),
             alert = true,

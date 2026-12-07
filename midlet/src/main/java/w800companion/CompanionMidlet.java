@@ -264,7 +264,11 @@ public final class CompanionMidlet extends MIDlet
 
     private void onNotif(Notif n) {
         int old = indexOf(n.id);
+        boolean sameAsBefore = false;
         if (old >= 0) {
+            Notif previous = (Notif) notifs.elementAt(old);
+            // Safety net: the same content again is never a new message.
+            sameAsBefore = previous.text.equals(n.text) && previous.chat.equals(n.chat);
             notifs.removeElementAt(old);
         }
         notifs.insertElementAt(n, 0);
@@ -275,7 +279,7 @@ public final class CompanionMidlet extends MIDlet
         if (detailNotif != null && detailNotif.id.equals(n.id) && shown == detailForm) {
             showDetail(n);
         }
-        if (n.isNew()) {
+        if (n.isNew() && !sameAsBefore) {
             announce(n);
         }
     }
