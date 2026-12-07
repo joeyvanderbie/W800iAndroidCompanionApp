@@ -23,8 +23,12 @@ object MidletInstaller {
             file.outputStream().use { input.copyTo(it) }
         }
         val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+        // Android's Bluetooth share target does not accept application/java-archive,
+        // so a .jar would not show "Bluetooth" in the share sheet. A jar is a ZIP
+        // file, and application/zip is accepted; the file name stays *.jar, which is
+        // what the W800i uses to recognise and install the MIDlet.
         val send = Intent(Intent.ACTION_SEND)
-            .setType("application/java-archive")
+            .setType("application/zip")
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(

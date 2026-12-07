@@ -13,6 +13,11 @@ below are the usual ones.
    `w800-companion` artifact from the latest GitHub Actions run.
 2. Copy `app-debug.apk` to the phone and open it. Android asks to allow
    installing from that source (Files app / browser) – allow it once.
+3. **Google Play Protect** will probably block it ("App blocked to protect your
+   device"): apps that read notifications and control calls look like fraud
+   apps to it. Tap **More details → Install anyway**. If that option is
+   missing, turn off *Play Store → profile → Play Protect → ⚙ → Scan apps with
+   Play Protect*, install, and turn it back on.
 
 > APKs built on different machines (your PC vs. CI) are signed with different
 > debug keys. To switch between them, uninstall the app first.
@@ -34,10 +39,19 @@ Open **W800 Companion**. Each line turns ✅ when done:
 Android 13+ blocks notification access for apps that were not installed from an
 app store. If the switch is greyed out or you see *Restricted setting*:
 
-1. In W800 Companion press **Open app info** (or long-press the app icon → App info).
-2. Tap the **⋮** menu (top right) → **Allow restricted settings** and confirm
+1. First try to turn on the switch once and close the *Restricted setting*
+   message – the unlock option only appears after that.
+2. In W800 Companion press **Open app info** (or long-press the app icon → App info).
+3. Tap the **⋮** menu (top right) → **Allow restricted settings** and confirm
    with your PIN/fingerprint.
-3. Go back and turn on notification access for W800 Companion.
+4. Go back and turn on notification access for W800 Companion.
+
+If that is not possible, it can be done from a computer with ADB:
+
+```
+adb shell appops set io.github.w800companion ACCESS_RESTRICTED_SETTINGS allow
+adb shell cmd notification allow_listener io.github.w800companion/io.github.w800companion.notifications.ForwarderListenerService
+```
 
 ## 3. Pair the W800i with the phone
 
@@ -61,8 +75,14 @@ app store. If the switch is greyed out or you see *Restricted setting*:
 3. On the W800i accept the incoming file. It offers to install the
    application – choose **Yes/Install**.
 
-If the share sheet does not offer Bluetooth for the `.jar` file, use the cable
-method.
+Use the app's button rather than sharing the `.jar` from a file manager: Android's
+Bluetooth share target does not accept the Java-archive file type, so a file
+manager does not offer *Bluetooth* for a `.jar`. The app shares it as a ZIP
+(which a jar is), keeping the `.jar` name the W800i needs.
+
+If Bluetooth still does not appear, send the `.jar` from a computer instead
+(Windows: *Settings → Bluetooth & devices → Send or receive files via
+Bluetooth*; macOS: *Bluetooth File Exchange*), or use the cable method.
 
 **With a USB cable:** connect the W800i in *File transfer* mode, copy
 `W800Companion.jar` (and `.jad`) from `midlet/build/dist/` (or the CI artifact)
