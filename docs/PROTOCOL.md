@@ -37,7 +37,7 @@ cached URL stops working.
   Any other `\x` sequence decodes to `x`.
 * Receivers **ignore unknown message types** and extra trailing fields, so new
   messages can be added without breaking older builds.
-* Maximum line length is 4096 bytes; the MIDlet drops longer lines.
+* Maximum line length is 8192 bytes; the MIDlet drops longer lines.
 
 ## Messages: phone → handset (Android → W800i)
 
@@ -47,7 +47,7 @@ cached URL stops working.
 | `PING` | `token` | Keep-alive (every 25 s). The handset answers `PONG` with the same token. |
 | `PONG` | `token` | Answer to a handset `PING`. |
 | `CLEAR` | – | Forget all notifications; a full re-sync of `NOTIF` messages follows. |
-| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time`, `count` | Add or replace notification `id`. |
+| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time`, `count`, `chat` | Add or replace notification `id`. |
 | `REMOVE` | `id` | Notification `id` is gone (read / dismissed on the phone). |
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
@@ -71,6 +71,14 @@ Field details:
   last message, so `0` right after replying. Shown as `Anna (2)` and summed in
   the inbox headers. *Added in app 1.0.3 / MIDlet 1.1.0*; a handset that gets
   no `count` field assumes `1`, and older handsets ignore it.
+* `chat` – the same messages with their sender, for the handset's chat view
+  (left/right bubbles): one message per line (escaped `\n`), each line
+  `who TAB sender TAB text`, where `who` is `m` for our own messages and `o`
+  for everyone else. Newlines and tabs inside a message become spaces; at most
+  about 900 characters, oldest messages dropped first. Empty when the
+  notification has no conversation. *Added in app 1.2.0 / MIDlet 1.4.0*; a
+  handset without it shows the `text` lines as messages from `title`.
+* Maximum line length for `NOTIF` is 8192 bytes (MIDlet 1.4.0+).
 * `state` (for `CALL`) – one of
   * `RINGING` – incoming call ringing on the phone
   * `ACTIVE` – a call is in progress (answered or outgoing)
@@ -100,7 +108,7 @@ Field details:
 → HELLO|1|Fairphone 6
 ← HELLO|1|SonyEricssonW800i/R1BD001
 → CLEAR
-→ NOTIF|3|WA|Anna|Hoi!\nBel je straks?|RM|14:02|2
+→ NOTIF|3|WA|Anna|Hoi!\nBel je straks?|RM|14:02|2|o	Anna	Hoi!\no	Anna	Bel je straks?
 → CALL|IDLE||
 → NOTIF|4|WA|Family|Piet: Etenstijd \p 18:00|RMN|14:05|1
 ← REPLY|4|Ben onderweg

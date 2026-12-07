@@ -44,7 +44,7 @@ public final class Link implements Runnable, DiscoveryListener {
     public static final String SERVICE_UUID = "EA7D8D8309A244C38B7DD12B6F897E9D";
     public static final String PROTOCOL_VERSION = "1";
 
-    private static final int MAX_LINE = 4096;
+    private static final int MAX_LINE = 8192;
     private static final long LINK_TIMEOUT_MS = 80000L;
     private static final long SEARCH_TIMEOUT_MS = 40000L;
     private static final long[] BACKOFF_MS = {3000L, 5000L, 10000L, 20000L, 30000L};

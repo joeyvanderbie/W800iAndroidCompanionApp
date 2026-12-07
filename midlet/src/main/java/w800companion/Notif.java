@@ -11,6 +11,8 @@ public final class Notif {
     public String time;
     /** Unread messages in this chat (0 when the last message is our own). */
     public int count = 1;
+    /** Messages with sender, see {@link ChatLines}; "" when the Android app sent none. */
+    public String chat = "";
 
     public boolean canReply() {
         return flags != null && flags.indexOf('R') >= 0;

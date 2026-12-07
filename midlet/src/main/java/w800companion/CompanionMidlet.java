@@ -76,7 +76,7 @@ public final class CompanionMidlet extends MIDlet
     private Image iconOther;
     private Image iconOpen;
     private Image iconFolded;
-    private Form detailForm;
+    private ChatView detailForm;
     private Notif detailNotif;
     private TextBox replyBox;
     private Notif replyTarget;
@@ -84,7 +84,7 @@ public final class CompanionMidlet extends MIDlet
     private Displayable replyReturn;
 
     /** "New message" pop-up with Reply / Open / Close. */
-    private Form popup;
+    private ChatView popup;
     private Notif popupNotif;
     /** The pop-up brought the app to the front: hide it again when the user is done. */
     private boolean popupWoke;
@@ -245,6 +245,7 @@ public final class CompanionMidlet extends MIDlet
             n.flags = Codec.field(f, 5);
             n.time = Codec.field(f, 6);
             n.count = parseCount(Codec.field(f, 7));
+            n.chat = Codec.field(f, 8);
             onNotif(n);
         } else if ("REMOVE".equals(type)) {
             onRemove(Codec.field(f, 1));
@@ -329,11 +330,13 @@ public final class CompanionMidlet extends MIDlet
 
     private void showPopup(Notif n) {
         popupNotif = n;
-        popup = new Form(n.appName());
-        popup.append(new StringItem(null, n.title + "\n"));
-        popup.append(new StringItem(null, n.preview()));
+        // The newest messages only; "Open" shows the whole chat.
+        popup = new ChatView(n.appName() + ": " + n.title, n.time, ChatLines.last(ChatLines.of(n), 3));
         if (n.canReply()) {
             popup.addCommand(cmdPopupReply);
+            popup.setFireCommand(cmdPopupReply);
+        } else {
+            popup.setFireCommand(cmdPopupOpen);
         }
         popup.addCommand(cmdPopupClose);
         popup.addCommand(cmdPopupOpen);
@@ -492,14 +495,10 @@ public final class CompanionMidlet extends MIDlet
 
     private void showDetail(Notif n) {
         detailNotif = n;
-        detailForm = new Form(n.appName());
-        detailForm.append(new StringItem("From: ", n.title));
-        if (n.time.length() > 0) {
-            detailForm.append(new StringItem("Time: ", n.time));
-        }
-        detailForm.append(new StringItem(null, "\n" + n.text));
+        detailForm = new ChatView(n.title, n.time, ChatLines.of(n));
         if (n.canReply()) {
             detailForm.addCommand(cmdReply);
+            detailForm.setFireCommand(cmdReply);
         }
         detailForm.addCommand(cmdBack);
         if (n.canMarkRead()) {

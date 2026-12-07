@@ -59,6 +59,7 @@ object NotificationExtractor {
 
         var lastFromMe = false
         var unread = n.number.takeIf { it > 0 } ?: 1
+        var chat = ""
         val rawText: CharSequence? = if (!isCall && style != null && style.messages.isNotEmpty()) {
             val me = style.user.name?.toString()
             val all = style.messages.map { m ->
@@ -67,6 +68,7 @@ object NotificationExtractor {
             }
             lastFromMe = all.last().fromMe
             unread = unreadCount(all)
+            chat = chatField(all.takeLast(MAX_MESSAGES), title, meLabel = me ?: "Me")
             formatChat(all.takeLast(MAX_MESSAGES), title, style.isGroupConversation, meLabel = me ?: "Me")
         } else {
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
@@ -87,12 +89,37 @@ object NotificationExtractor {
             time = formatTime(sbn.postTime),
             lastFromMe = lastFromMe,
             count = unread,
+            chat = chat,
             replyAction = reply,
             readAction = read,
         )
     }
 
     data class ChatLine(val sender: String?, val text: String, val fromMe: Boolean)
+
+    private const val MAX_CHAT_MESSAGE = 200
+    private const val MAX_CHAT_TOTAL = 900
+
+    /**
+     * The NOTIF `chat` field (docs/PROTOCOL.md): one message per line,
+     * `who TAB sender TAB text`, who = `m` for our own messages, `o` for
+     * others. Lets the W800i draw the chat with left/right bubbles.
+     * Kept to [MAX_CHAT_TOTAL] characters, dropping the oldest messages.
+     */
+    fun chatField(lines: List<ChatLine>, title: String, meLabel: String): String {
+        val encoded = lines.map { line ->
+            val who = if (line.fromMe) "m" else "o"
+            val sender = HandsetText.title(if (line.fromMe) meLabel else line.sender ?: title)
+            val text = HandsetText.simplify(line.text).replace('\n', ' ').replace('\t', ' ').let {
+                if (it.length > MAX_CHAT_MESSAGE) it.take(MAX_CHAT_MESSAGE - 1) + "~" else it
+            }
+            "$who\t${sender.replace('\t', ' ')}\t$text"
+        }.toMutableList()
+        while (encoded.size > 1 && encoded.sumOf { it.length + 1 } > MAX_CHAT_TOTAL) {
+            encoded.removeAt(0)
+        }
+        return encoded.joinToString("\n")
+    }
 
     /**
      * Unread messages in a chat: the messages after our own last message.

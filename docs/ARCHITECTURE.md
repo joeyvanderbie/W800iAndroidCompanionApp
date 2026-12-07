@@ -36,6 +36,8 @@ CallController ──────►   Hub  ◄──── HandsetCommand.parse
 | Class | Responsibility |
 |---|---|
 | `CompanionMidlet` | All screens (high-level LCDUI: `List`, `Form`, `TextBox`, `Alert`), call ringing (vibrate, backlight, tone). |
+| `ChatView` | A chat drawn on a `Canvas` with a white background, so it is readable with any phone theme: other people in grey bubbles on the left, own messages in green bubbles on the right, sender names in bold, word wrap, joystick scrolling. Used for the chat screen and the new-message pop-up. |
+| `ChatLines` | Parses the NOTIF `chat` field (messages with sender and direction), with a fallback to the plain text. UI-free, unit tested. |
 | `Inbox` | Groups the notifications into the main list: missed calls on top (only when there are any), then one foldable section per app with its unread count, one row per chat. UI-free, unit tested. |
 | `Link` | Finds the service by UUID (SDP), connects, reads lines, writes from a queue, watchdog, reconnect with back-off. Caches the `btspp://` URL. |
 | `DevicePicker` | Lists paired devices, inquiry fallback. |

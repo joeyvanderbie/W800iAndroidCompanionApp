@@ -32,6 +32,8 @@ The project has two parts that talk over Bluetooth:
 * **WhatsApp** (and WhatsApp Business) – the last messages of each chat, group
   sender names, **reply** with T9, **mark as read**, dismiss.
 * **SMS** – from the default SMS app (e.g. Google Messages), with reply.
+* **Readable chats** on the W800i: white background whatever the phone's theme,
+  the other person's messages on the left, yours on the right, names in bold.
 * An **inbox per app** on the W800i: *Missed calls*, *WhatsApp*, *SMS* headers
   with unread counts, one line per chat with a small app icon; select a header
   to fold it.

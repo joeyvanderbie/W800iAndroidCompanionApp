@@ -13,6 +13,8 @@ data class ForwardedNotification(
     val lastFromMe: Boolean = false,
     /** Unread messages in this chat, shown on the handset as "Anna (2)". */
     val count: Int = 1,
+    /** Messages with sender for the W800i's chat view (NOTIF `chat` field). */
+    val chat: String = "",
     val replyAction: Notification.Action? = null,
     val readAction: Notification.Action? = null,
     /** Synthetic test entry: replies are handled by this app itself. */

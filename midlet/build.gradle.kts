@@ -25,7 +25,7 @@ plugins {
 
 val midletName = "W800 Companion"
 val midletVendor = "W800 Companion"
-val midletVersion = "1.3.0"
+val midletVersion = "1.4.0"
 val midletClass = "w800companion.CompanionMidlet"
 val jarBaseName = "W800Companion"
 

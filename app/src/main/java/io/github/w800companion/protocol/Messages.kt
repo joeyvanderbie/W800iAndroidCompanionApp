@@ -9,8 +9,8 @@ object Messages {
     fun remove(id: Int) = Wire.join("REMOVE", id.toString())
     fun status(message: String) = Wire.join("STATUS", HandsetText.simplify(message))
 
-    fun notif(id: Int, app: String, title: String, text: String, flags: String, time: String, count: Int) =
-        Wire.join("NOTIF", id.toString(), app, title, text, flags, time, count.toString())
+    fun notif(id: Int, app: String, title: String, text: String, flags: String, time: String, count: Int, chat: String = "") =
+        Wire.join("NOTIF", id.toString(), app, title, text, flags, time, count.toString(), chat)
 
     fun call(state: CallState, number: String, name: String) =
         Wire.join("CALL", state.name, number, HandsetText.simplify(name))
