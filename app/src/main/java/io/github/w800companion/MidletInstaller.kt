@@ -16,6 +16,21 @@ object MidletInstaller {
     fun isBundled(context: Context): Boolean =
         runCatching { context.assets.open("midlet/$JAR").close() }.isSuccess
 
+    /** Version of the bundled MIDlet (from its .jad), or null if it is not bundled. */
+    fun bundledVersion(context: Context): String? =
+        runCatching {
+            context.assets.open("midlet/W800Companion.jad").bufferedReader().use { parseMidletVersion(it.readText()) }
+        }.getOrNull()
+
+    /** Reads `MIDlet-Version` from the text of a .jad descriptor. */
+    fun parseMidletVersion(jad: String): String? =
+        jad.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.startsWith("MIDlet-Version:") }
+            ?.substringAfter(':')
+            ?.trim()
+            ?.ifEmpty { null }
+
     fun share(context: Context) {
         val dir = File(context.cacheDir, "midlet").apply { mkdirs() }
         val file = File(dir, JAR)
