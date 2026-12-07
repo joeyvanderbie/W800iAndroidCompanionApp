@@ -68,13 +68,18 @@ object NotificationExtractor {
             }
             lastFromMe = all.last().fromMe
             unread = unreadCount(all)
-            chat = chatField(all.takeLast(MAX_MESSAGES), title, meLabel = me ?: "Me")
+            // All messages Android has; chatField keeps as many recent ones as fit.
+            chat = chatField(all, title, meLabel = me ?: "Me")
             formatChat(all.takeLast(MAX_MESSAGES), title, style.isGroupConversation, meLabel = me ?: "Me")
         } else {
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT)
         }
         val text = HandsetText.text(rawText)
+        if (chat.isEmpty() && !isCall && !rawText.isNullOrBlank()) {
+            // No conversation (e.g. some SMS apps): the full text as one message.
+            chat = chatField(listOf(ChatLine(title, rawText.toString(), fromMe = false)), title, meLabel = "Me")
+        }
         if (title.isEmpty() && text.isEmpty()) return null
 
         val actions = n.actions.orEmpty()
@@ -87,6 +92,7 @@ object NotificationExtractor {
             title = title,
             text = text,
             time = formatTime(sbn.postTime),
+            date = formatDate(sbn.postTime),
             lastFromMe = lastFromMe,
             count = unread,
             chat = chat,
@@ -97,26 +103,29 @@ object NotificationExtractor {
 
     data class ChatLine(val sender: String?, val text: String, val fromMe: Boolean)
 
-    private const val MAX_CHAT_MESSAGE = 200
-    private const val MAX_CHAT_TOTAL = 900
+    /** Room for the chat field; keeps a NOTIF line well below the MIDlet's 8192-byte limit. */
+    const val MAX_CHAT_TOTAL = 3000
 
     /**
      * The NOTIF `chat` field (docs/PROTOCOL.md): one message per line,
      * `who TAB sender TAB text`, who = `m` for our own messages, `o` for
      * others. Lets the W800i draw the chat with left/right bubbles.
-     * Kept to [MAX_CHAT_TOTAL] characters, dropping the oldest messages.
+     * Messages are sent in full; when the chat is longer than
+     * [MAX_CHAT_TOTAL] characters the oldest messages are dropped, and only a
+     * single message longer than that is cut.
      */
     fun chatField(lines: List<ChatLine>, title: String, meLabel: String): String {
         val encoded = lines.map { line ->
             val who = if (line.fromMe) "m" else "o"
             val sender = HandsetText.title(if (line.fromMe) meLabel else line.sender ?: title)
-            val text = HandsetText.simplify(line.text).replace('\n', ' ').replace('\t', ' ').let {
-                if (it.length > MAX_CHAT_MESSAGE) it.take(MAX_CHAT_MESSAGE - 1) + "~" else it
-            }
+            val text = HandsetText.simplify(line.text).replace('\n', ' ').replace('\t', ' ')
             "$who\t${sender.replace('\t', ' ')}\t$text"
         }.toMutableList()
         while (encoded.size > 1 && encoded.sumOf { it.length + 1 } > MAX_CHAT_TOTAL) {
             encoded.removeAt(0)
+        }
+        if (encoded.size == 1 && encoded[0].length > MAX_CHAT_TOTAL) {
+            encoded[0] = encoded[0].take(MAX_CHAT_TOTAL - 1) + "~"
         }
         return encoded.joinToString("\n")
     }
@@ -156,6 +165,10 @@ object NotificationExtractor {
                 a.remoteInputs.isNullOrEmpty() &&
                     a.title?.toString()?.lowercase()?.let { t -> readWords.any { t.contains(it) } } == true
             }
+
+    /** Like the W800i's own SMS screen: "07-Dec-26 08:42". */
+    fun formatDate(millis: Long): String =
+        SimpleDateFormat("dd-MMM-yy HH:mm", Locale.ENGLISH).format(Date(millis))
 
     private fun formatTime(millis: Long): String =
         SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(millis))

@@ -13,6 +13,13 @@ public final class Notif {
     public int count = 1;
     /** Messages with sender, see {@link ChatLines}; "" when the Android app sent none. */
     public String chat = "";
+    /** Date and time for the chat header ("07-Dec-26 08:42"); "" from older Android apps. */
+    public String date = "";
+
+    /** Header date line: the full date when known, otherwise the time. */
+    public String dateLine() {
+        return date != null && date.length() > 0 ? date : (time != null ? time : "");
+    }
 
     public boolean canReply() {
         return flags != null && flags.indexOf('R') >= 0;

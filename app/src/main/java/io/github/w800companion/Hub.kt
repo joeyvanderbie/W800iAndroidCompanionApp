@@ -127,7 +127,7 @@ object Hub {
     }
 
     private fun notifMessage(e: NotificationStore.Entry, alert: Boolean) =
-        Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time, e.n.count, e.n.chat)
+        Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time, e.n.count, e.n.chat, e.n.date)
 
     // ------------------------------------------------------------------
     // Calls (from CallController)
@@ -162,6 +162,7 @@ object Hub {
                 title = HandsetText.title(title),
                 text = HandsetText.text(text),
                 time = time,
+                date = NotificationExtractor.formatDate(System.currentTimeMillis()),
                 localReply = replyable,
             ),
             alert = true,

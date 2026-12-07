@@ -246,6 +246,7 @@ public final class CompanionMidlet extends MIDlet
             n.time = Codec.field(f, 6);
             n.count = parseCount(Codec.field(f, 7));
             n.chat = Codec.field(f, 8);
+            n.date = Codec.field(f, 9);
             onNotif(n);
         } else if ("REMOVE".equals(type)) {
             onRemove(Codec.field(f, 1));
@@ -331,7 +332,7 @@ public final class CompanionMidlet extends MIDlet
     private void showPopup(Notif n) {
         popupNotif = n;
         // The newest messages only; "Open" shows the whole chat.
-        popup = new ChatView(n.appName() + ": " + n.title, n.time, ChatLines.last(ChatLines.of(n), 3));
+        popup = new ChatView(n.title, n.appName() + "  " + n.dateLine(), ChatLines.last(ChatLines.of(n), 3));
         if (n.canReply()) {
             popup.addCommand(cmdPopupReply);
             popup.setFireCommand(cmdPopupReply);
@@ -495,7 +496,7 @@ public final class CompanionMidlet extends MIDlet
 
     private void showDetail(Notif n) {
         detailNotif = n;
-        detailForm = new ChatView(n.title, n.time, ChatLines.of(n));
+        detailForm = new ChatView(n.title, n.dateLine(), ChatLines.of(n));
         if (n.canReply()) {
             detailForm.addCommand(cmdReply);
             detailForm.setFireCommand(cmdReply);

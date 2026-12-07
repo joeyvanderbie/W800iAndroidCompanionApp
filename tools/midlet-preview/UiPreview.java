@@ -39,10 +39,12 @@ public class UiPreview {
         line("NOTIF|1|SMS|KPN|Je bundel is bijna op|M|09:12|1");
         line("NOTIF|3|WA|Anna|Hoi!\\nBel je straks?|RM|14:02|2|"
                 + "o\tAnna\tHoi! Ben je al thuis?\\nm\tYou\tBijna, sta nog in de file op de A12\\n"
-                + "o\tAnna\tOk! Neem je brood mee van de bakker op de hoek?\\no\tAnna\tBel je straks?");
+                + "o\tAnna\tOk! Neem je brood mee van de bakker op de hoek?\\no\tAnna\tBel je straks?"
+                + "|07-Dec-26 14:02");
         line("NOTIF|9|CALL|Missed call|Anna\\n+31612345678||14:20|1");
         line("NOTIF|4|WA|Family|Piet: Etenstijd \\p 18:00|RMN|14:05|1|"
-                + "o\tPiet\tWie komt er eten?\\no\tMarie\tIk!\\nm\tYou\tIk ook\\no\tPiet\tEtenstijd \\p 18:00");
+                + "o\tPiet\tWie komt er eten?\\no\tMarie\tIk!\\nm\tYou\tIk ook\\no\tPiet\tEtenstijd \\p 18:00"
+                + "|07-Dec-26 14:05");
         shot("02-new-message");
         Thread.sleep(3500);
         shot("03-list");

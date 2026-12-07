@@ -15,7 +15,8 @@ import javax.microedition.lcdui.Graphics;
  *
  * <pre>
  *  ┌────────────────────────┐
- *  │ Anna            14:02  │  header
+ *  │ Anna                   │  header: name (large, bold)
+ *  │ 07-Dec-26 14:02        │          date and time
  *  │┌─────────────┐         │
  *  ││Anna         │         │  other person: left, grey
  *  ││Hoi!         │         │
@@ -51,10 +52,11 @@ public final class ChatView extends Canvas {
     private static final int GAP = 4;
 
     private final String title;
-    private final String subtitle;
+    private final String dateLine;
     private final Vector msgs;
-    private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_SMALL);
-    private final Font plain = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_SMALL);
+    private final Font titleFont = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_LARGE);
+    private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM);
+    private final Font plain = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM);
 
     private CommandListener listener;
     private Command fireCommand;
@@ -77,13 +79,13 @@ public final class ChatView extends Canvas {
     }
 
     /**
-     * @param title    chat name for the header
-     * @param subtitle small text on the right of the header (e.g. the time)
+     * @param title    chat name, first line of the header
+     * @param dateLine second line of the header, e.g. "07-Dec-26 08:42" (may be empty)
      * @param msgs     Vector of {@link ChatLines.Msg}, oldest first
      */
-    public ChatView(String title, String subtitle, Vector msgs) {
+    public ChatView(String title, String dateLine, Vector msgs) {
         this.title = title;
-        this.subtitle = subtitle;
+        this.dateLine = dateLine != null ? dateLine : "";
         this.msgs = msgs;
     }
 
@@ -102,12 +104,12 @@ public final class ChatView extends Canvas {
     // ------------------------------------------------------------------
 
     private int headerHeight() {
-        return bold.getHeight() + 4;
+        return 2 + titleFont.getHeight() + (dateLine.length() > 0 ? plain.getHeight() : 0) + 3;
     }
 
     private void layout(int width) {
         bubbles = new Vector();
-        int maxBubble = width * 4 / 5;
+        int maxBubble = width * 17 / 20;
         int y = headerHeight() + GAP;
         boolean prevMe = false;
         String prevSender = null;
@@ -237,15 +239,14 @@ public final class ChatView extends Canvas {
         int hh = headerHeight();
         g.setColor(HEADER_BG);
         g.fillRect(0, 0, w, hh);
-        g.setFont(plain);
-        int subW = subtitle.length() > 0 ? plain.stringWidth(subtitle) + 4 : 0;
-        if (subW > 0) {
-            g.setColor(HEADER_SUB);
-            g.drawString(subtitle, w - 3, 2, Graphics.TOP | Graphics.RIGHT);
-        }
-        g.setFont(bold);
+        g.setFont(titleFont);
         g.setColor(HEADER_FG);
-        g.drawString(fit(title, bold, w - 6 - subW), 3, 2, Graphics.TOP | Graphics.LEFT);
+        g.drawString(fit(title, titleFont, w - 6), 3, 2, Graphics.TOP | Graphics.LEFT);
+        if (dateLine.length() > 0) {
+            g.setFont(plain);
+            g.setColor(HEADER_SUB);
+            g.drawString(fit(dateLine, plain, w - 6), 3, 2 + titleFont.getHeight(), Graphics.TOP | Graphics.LEFT);
+        }
 
         // Scroll bar when the chat is longer than the screen.
         if (maxScroll > 0) {

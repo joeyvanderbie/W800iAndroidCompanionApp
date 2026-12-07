@@ -47,7 +47,7 @@ cached URL stops working.
 | `PING` | `token` | Keep-alive (every 25 s). The handset answers `PONG` with the same token. |
 | `PONG` | `token` | Answer to a handset `PING`. |
 | `CLEAR` | – | Forget all notifications; a full re-sync of `NOTIF` messages follows. |
-| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time`, `count`, `chat` | Add or replace notification `id`. |
+| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time`, `count`, `chat`, `date` | Add or replace notification `id`. |
 | `REMOVE` | `id` | Notification `id` is gone (read / dismissed on the phone). |
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
@@ -74,10 +74,15 @@ Field details:
 * `chat` – the same messages with their sender, for the handset's chat view
   (left/right bubbles): one message per line (escaped `\n`), each line
   `who TAB sender TAB text`, where `who` is `m` for our own messages and `o`
-  for everyone else. Newlines and tabs inside a message become spaces; at most
-  about 900 characters, oldest messages dropped first. Empty when the
-  notification has no conversation. *Added in app 1.2.0 / MIDlet 1.4.0*; a
-  handset without it shows the `text` lines as messages from `title`.
+  for everyone else. Newlines and tabs inside a message become spaces.
+  Messages are sent in full; at most 3000 characters, oldest messages dropped
+  first (only a single longer message is cut). A notification without a
+  conversation is sent as one message with its full text. *Added in app 1.2.0 /
+  MIDlet 1.4.0*; a handset without it shows the `text` lines as messages from
+  `title`.
+* `date` – date and time for the chat header, like the W800i's own SMS screen:
+  `dd-MMM-yy HH:mm` in English, e.g. `07-Dec-26 08:42`. *Added in app 1.3.0 /
+  MIDlet 1.5.0*; without it the handset shows `time`.
 * Maximum line length for `NOTIF` is 8192 bytes (MIDlet 1.4.0+).
 * `state` (for `CALL`) – one of
   * `RINGING` – incoming call ringing on the phone
