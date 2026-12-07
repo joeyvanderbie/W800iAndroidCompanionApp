@@ -13,6 +13,7 @@ both	NOTIF|3|WA|Anna|Anna: Hoi!\nAnna: Bel je straks?|RM|14:02	NOTIF	3	WA	Anna	A
 both	X|C:\\temp\\new	X	C:\temp\new
 both	CALL|IDLE||	CALL	IDLE		
 both	SYNC	SYNC
+both	NOTIF|9|SMS|KPN|Je bundel is bijna op|M|09:12|1	NOTIF	9	SMS	KPN	Je bundel is bijna op	M	09:12	1
 both	REPLY|7|Hé, één ü € ok	REPLY	7	Hé, één ü € ok
 both	X|\\p is not a pipe	X	\p is not a pipe
 decode	X|a\qb	X	aqb

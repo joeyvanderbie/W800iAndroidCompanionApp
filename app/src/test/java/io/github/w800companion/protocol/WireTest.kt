@@ -55,7 +55,7 @@ class WireTest {
     @Test
     fun buildsPhoneMessages() {
         assertEquals("CALL|RINGING|+31612345678|Anna", Messages.call(CallState.RINGING, "+31612345678", "Anna"))
-        assertEquals("NOTIF|3|WA|Anna|Hoi\\nDag|RMN|14:02", Messages.notif(3, "WA", "Anna", "Hoi\nDag", "RMN", "14:02"))
+        assertEquals("NOTIF|3|WA|Anna|Hoi\\nDag|RMN|14:02|2", Messages.notif(3, "WA", "Anna", "Hoi\nDag", "RMN", "14:02", 2))
         assertEquals("REMOVE|9", Messages.remove(9))
         assertEquals("STATUS|Reply sent - ok", Messages.status("Reply sent – ok"))
     }

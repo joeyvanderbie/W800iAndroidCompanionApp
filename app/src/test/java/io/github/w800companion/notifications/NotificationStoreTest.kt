@@ -22,6 +22,8 @@ class NotificationStoreTest {
         val update = store.upsert(n("k1", text = "hi\nnew message"))
         assertEquals(first.entry.id, update.entry.id)
         assertTrue(update.changed)
+        val countOnly = store.upsert(n("k1", text = "hi\nnew message").copy(count = 2))
+        assertTrue("a changed unread count must be sent", countOnly.changed)
     }
 
     @Test

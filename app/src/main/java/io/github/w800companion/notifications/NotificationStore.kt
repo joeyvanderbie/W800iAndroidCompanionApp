@@ -11,6 +11,8 @@ data class ForwardedNotification(
     val time: String,
     /** True when the newest message is our own (e.g. right after replying): no buzz. */
     val lastFromMe: Boolean = false,
+    /** Unread messages in this chat, shown on the handset as "Anna (2)". */
+    val count: Int = 1,
     val replyAction: Notification.Action? = null,
     val readAction: Notification.Action? = null,
     /** Synthetic test entry: replies are handled by this app itself. */
@@ -46,7 +48,7 @@ class NotificationStore(private val maxEntries: Int = 30) {
         val old = byKey.remove(n.key)
         val entry = Entry(old?.id ?: allocateId(), n)
         byKey[n.key] = entry // re-insert: most recent last
-        val changed = old == null || old.n.title != n.title || old.n.text != n.text
+        val changed = old == null || old.n.title != n.title || old.n.text != n.text || old.n.count != n.count
         val evicted = mutableListOf<Entry>()
         while (byKey.size > maxEntries) {
             val oldestKey = byKey.keys.first()

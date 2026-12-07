@@ -125,7 +125,7 @@ object Hub {
     }
 
     private fun notifMessage(e: NotificationStore.Entry, alert: Boolean) =
-        Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time)
+        Messages.notif(e.id, e.n.app, e.n.title, e.n.text, e.flags(alert), e.n.time, e.n.count)
 
     // ------------------------------------------------------------------
     // Calls (from CallController)

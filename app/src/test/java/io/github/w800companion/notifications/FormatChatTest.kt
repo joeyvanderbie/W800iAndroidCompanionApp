@@ -31,4 +31,13 @@ class FormatChatTest {
         )
         assertEquals("Piet: Eten!\nAnna: Kom eraan", text)
     }
+
+    @Test
+    fun unreadCountsMessagesAfterOurLastOne() {
+        val other = ChatLine("Anna", "x", fromMe = false)
+        val me = ChatLine(null, "y", fromMe = true)
+        assertEquals(3, NotificationExtractor.unreadCount(listOf(other, other, other)))
+        assertEquals(2, NotificationExtractor.unreadCount(listOf(other, me, other, other)))
+        assertEquals(0, NotificationExtractor.unreadCount(listOf(other, me)))
+    }
 }

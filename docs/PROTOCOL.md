@@ -47,7 +47,7 @@ cached URL stops working.
 | `PING` | `token` | Keep-alive (every 25 s). The handset answers `PONG` with the same token. |
 | `PONG` | `token` | Answer to a handset `PING`. |
 | `CLEAR` | – | Forget all notifications; a full re-sync of `NOTIF` messages follows. |
-| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time` | Add or replace notification `id`. |
+| `NOTIF` | `id`, `app`, `title`, `text`, `flags`, `time`, `count` | Add or replace notification `id`. |
 | `REMOVE` | `id` | Notification `id` is gone (read / dismissed on the phone). |
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
@@ -67,6 +67,10 @@ Field details:
   * `N` – new or changed content: the handset should vibrate/beep. Absent when
     a notification is only re-sent (e.g. during the `CLEAR` re-sync).
 * `time` – display time, `HH:mm`, in the phone's time zone.
+* `count` – number of unread messages in this chat: the messages after our own
+  last message, so `0` right after replying. Shown as `Anna (2)` and summed in
+  the inbox headers. *Added in app 1.0.3 / MIDlet 1.1.0*; a handset that gets
+  no `count` field assumes `1`, and older handsets ignore it.
 * `state` (for `CALL`) – one of
   * `RINGING` – incoming call ringing on the phone
   * `ACTIVE` – a call is in progress (answered or outgoing)
@@ -96,9 +100,9 @@ Field details:
 → HELLO|1|Fairphone 6
 ← HELLO|1|SonyEricssonW800i/R1BD001
 → CLEAR
-→ NOTIF|3|WA|Anna|Anna: Hoi!\nAnna: Bel je straks?|RM|14:02
+→ NOTIF|3|WA|Anna|Hoi!\nBel je straks?|RM|14:02|2
 → CALL|IDLE||
-→ NOTIF|4|WA|Family|Piet: Etenstijd \p 18:00|RMN|14:05
+→ NOTIF|4|WA|Family|Piet: Etenstijd \p 18:00|RMN|14:05|1
 ← REPLY|4|Ben onderweg
 → STATUS|Reply sent
 → CALL|RINGING|+31612345678|Anna

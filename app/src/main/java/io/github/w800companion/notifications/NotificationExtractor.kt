@@ -58,14 +58,16 @@ object NotificationExtractor {
         val title = HandsetText.title(rawTitle)
 
         var lastFromMe = false
+        var unread = n.number.takeIf { it > 0 } ?: 1
         val rawText: CharSequence? = if (!isCall && style != null && style.messages.isNotEmpty()) {
             val me = style.user.name?.toString()
-            val messages = style.messages.takeLast(MAX_MESSAGES).map { m ->
+            val all = style.messages.map { m ->
                 val sender = m.person?.name?.toString()
                 ChatLine(sender = sender, text = m.text?.toString().orEmpty(), fromMe = m.person == null || sender == me)
             }
-            lastFromMe = messages.last().fromMe
-            formatChat(messages, title, style.isGroupConversation, meLabel = me ?: "Me")
+            lastFromMe = all.last().fromMe
+            unread = unreadCount(all)
+            formatChat(all.takeLast(MAX_MESSAGES), title, style.isGroupConversation, meLabel = me ?: "Me")
         } else {
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT)
@@ -84,12 +86,19 @@ object NotificationExtractor {
             text = text,
             time = formatTime(sbn.postTime),
             lastFromMe = lastFromMe,
+            count = unread,
             replyAction = reply,
             readAction = read,
         )
     }
 
     data class ChatLine(val sender: String?, val text: String, val fromMe: Boolean)
+
+    /**
+     * Unread messages in a chat: the messages after our own last message.
+     * 0 when the newest message is our own (e.g. right after replying).
+     */
+    fun unreadCount(lines: List<ChatLine>): Int = lines.takeLastWhile { !it.fromMe }.size
 
     /**
      * Formats the last messages of a chat, one per line. In a one-to-one chat
