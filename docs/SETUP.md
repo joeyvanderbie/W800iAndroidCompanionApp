@@ -119,6 +119,8 @@ Choosing *Exit* stops the app and the connection.
 
 | On the W800i | What happens |
 |---|---|
+| Main list | Missed calls (when there are any), then *WhatsApp*, *SMS*, … each with its unread count, and one line per chat. |
+| Select a header (e.g. **WhatsApp (3)**) | Folds or unfolds that inbox. |
 | Incoming call screen → **Answer** | Answers on the Android phone (talk on the Android phone or its headset). |
 | **Reject** | Rejects the call. |
 | **Silence** | Mutes the Android phone's ringer for this call and stops the W800i ringing. |

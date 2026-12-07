@@ -36,6 +36,7 @@ CallController ──────►   Hub  ◄──── HandsetCommand.parse
 | Class | Responsibility |
 |---|---|
 | `CompanionMidlet` | All screens (high-level LCDUI: `List`, `Form`, `TextBox`, `Alert`), call ringing (vibrate, backlight, tone). |
+| `Inbox` | Groups the notifications into the main list: missed calls on top (only when there are any), then one foldable section per app with its unread count, one row per chat. UI-free, unit tested. |
 | `Link` | Finds the service by UUID (SDP), connects, reads lines, writes from a queue, watchdog, reconnect with back-off. Caches the `btspp://` URL. |
 | `DevicePicker` | Lists paired devices, inquiry fallback. |
 | `Codec` | Protocol escaping and hand-written UTF-8 (CLDC does not guarantee a UTF-8 charset). |

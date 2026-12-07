@@ -10,7 +10,9 @@ import javax.microedition.lcdui.Command;
 import javax.microedition.lcdui.CommandListener;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Displayable;
+import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Form;
+import javax.microedition.lcdui.Image;
 import javax.microedition.lcdui.List;
 import javax.microedition.lcdui.StringItem;
 import javax.microedition.lcdui.TextBox;
@@ -64,6 +66,16 @@ public final class CompanionMidlet extends MIDlet
     private String linkDetail = "Starting...";
 
     private List mainList;
+    private final Inbox inbox = new Inbox();
+    /** Rows currently in mainList (Vector of Inbox.Row), same order as the list items. */
+    private Vector rows = new Vector();
+    private Font headerFont;
+    private Image iconWhatsApp;
+    private Image iconSms;
+    private Image iconCall;
+    private Image iconOther;
+    private Image iconOpen;
+    private Image iconFolded;
     private Form detailForm;
     private Notif detailNotif;
     private TextBox replyBox;
@@ -111,6 +123,14 @@ public final class CompanionMidlet extends MIDlet
         started = true;
         display = Display.getDisplay(this);
         settings.load();
+
+        headerFont = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.getDefaultFont().getSize());
+        iconWhatsApp = loadImage("/wa.png");
+        iconSms = loadImage("/sms.png");
+        iconCall = loadImage("/call.png");
+        iconOther = loadImage("/other.png");
+        iconOpen = loadImage("/open.png");
+        iconFolded = loadImage("/folded.png");
 
         mainList = new List("W800 Companion", List.IMPLICIT);
         mainList.setSelectCommand(cmdOpen);
@@ -191,6 +211,7 @@ public final class CompanionMidlet extends MIDlet
             n.text = Codec.field(f, 4);
             n.flags = Codec.field(f, 5);
             n.time = Codec.field(f, 6);
+            n.count = parseCount(Codec.field(f, 7));
             onNotif(n);
         } else if ("REMOVE".equals(type)) {
             onRemove(Codec.field(f, 1));
@@ -257,24 +278,74 @@ public final class CompanionMidlet extends MIDlet
         }
     }
 
+    /** Rebuilds the inbox list, keeping the selected row selected. */
     private void refreshMain() {
+        String selectedKey = null;
         int sel = mainList.getSelectedIndex();
-        mainList.deleteAll();
-        for (int i = 0; i < notifs.size(); i++) {
-            mainList.append(((Notif) notifs.elementAt(i)).label(), null);
+        if (sel >= 0 && sel < rows.size()) {
+            selectedKey = ((Inbox.Row) rows.elementAt(sel)).key();
         }
-        if (notifs.isEmpty()) {
+        rows = inbox.rows(notifs);
+        mainList.deleteAll();
+        int newSel = -1;
+        for (int i = 0; i < rows.size(); i++) {
+            Inbox.Row row = (Inbox.Row) rows.elementAt(i);
+            int idx = mainList.append(row.label, row.header ? (row.folded ? iconFolded : iconOpen) : iconFor(row.section));
+            if (row.header && headerFont != null) {
+                mainList.setFont(idx, headerFont);
+            }
+            if (row.key().equals(selectedKey)) {
+                newSel = idx;
+            }
+        }
+        if (rows.isEmpty()) {
             mainList.append("(no messages)", null);
         }
-        if (sel >= 0 && mainList.size() > 0) {
-            mainList.setSelectedIndex(sel < mainList.size() ? sel : mainList.size() - 1, true);
+        if (newSel < 0 && sel >= 0) {
+            newSel = sel < mainList.size() ? sel : mainList.size() - 1;
+        }
+        if (newSel >= 0 && mainList.size() > 0) {
+            mainList.setSelectedIndex(newSel, true);
         }
         refreshMainTitle();
     }
 
+    private Image iconFor(String section) {
+        if ("WA".equals(section) || "WAB".equals(section)) {
+            return iconWhatsApp;
+        }
+        if ("SMS".equals(section)) {
+            return iconSms;
+        }
+        if (Inbox.CALLS.equals(section)) {
+            return iconCall;
+        }
+        return iconOther;
+    }
+
+    private static Image loadImage(String path) {
+        try {
+            return Image.createImage(path);
+        } catch (Exception e) {
+            return null; // the list simply shows no icon
+        }
+    }
+
+    private static int parseCount(String s) {
+        if (s.length() == 0) {
+            return 1; // older Android app without the count field
+        }
+        try {
+            return Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return 1;
+        }
+    }
+
     private void refreshMainTitle() {
         if (linkState == Link.CONNECTED) {
-            mainList.setTitle(notifs.isEmpty() ? "Connected" : "Connected (" + notifs.size() + ")");
+            int unread = Inbox.unread(notifs);
+            mainList.setTitle(unread == 0 ? "Connected" : "Connected (" + unread + ")");
             mainList.setTicker(null);
         } else {
             mainList.setTitle(linkState == Link.OFFLINE ? "Offline" : "Connecting");
@@ -422,8 +493,14 @@ public final class CompanionMidlet extends MIDlet
     private void mainCommand(Command c) {
         if (c == cmdOpen) {
             int i = mainList.getSelectedIndex();
-            if (i >= 0 && i < notifs.size()) {
-                showDetail((Notif) notifs.elementAt(i));
+            if (i >= 0 && i < rows.size()) {
+                Inbox.Row row = (Inbox.Row) rows.elementAt(i);
+                if (row.header) {
+                    inbox.toggle(row.section); // fold / unfold this inbox
+                    refreshMain();
+                } else {
+                    showDetail(row.notif);
+                }
             }
         } else if (c == cmdHide) {
             show(null); // Sony Ericsson: run in background

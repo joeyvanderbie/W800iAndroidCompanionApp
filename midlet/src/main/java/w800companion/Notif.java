@@ -9,6 +9,8 @@ public final class Notif {
     public String text;
     public String flags;
     public String time;
+    /** Unread messages in this chat (0 when the last message is our own). */
+    public int count = 1;
 
     public boolean canReply() {
         return flags != null && flags.indexOf('R') >= 0;
@@ -37,17 +39,6 @@ public final class Notif {
             return "Call";
         }
         return app;
-    }
-
-    /** One-line label for the main list, e.g. "WA Anna: Bel je straks?". */
-    public String label() {
-        StringBuffer b = new StringBuffer();
-        b.append(app).append(' ').append(title);
-        String last = preview();
-        if (last.length() > 0) {
-            b.append(": ").append(last);
-        }
-        return b.length() > 60 ? b.toString().substring(0, 59) + "~" : b.toString();
     }
 
     /** Last line of the text: the most recent message of a chat. */

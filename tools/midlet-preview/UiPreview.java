@@ -36,13 +36,20 @@ public class UiPreview {
         call("linkStateChanged", new Class<?>[] {int.class, String.class}, 3, "Fairphone 6");
         line("HELLO|1|Fairphone 6");
         line("CLEAR");
-        line("NOTIF|1|SMS|KPN|Je bundel is bijna op|M|09:12");
-        line("NOTIF|3|WA|Anna|Hoi!\\nBel je straks?|RM|14:02");
-        line("NOTIF|4|WA|Family|Piet: Etenstijd \\p 18:00|RMN|14:05");
+        line("NOTIF|1|SMS|KPN|Je bundel is bijna op|M|09:12|1");
+        line("NOTIF|3|WA|Anna|Hoi!\\nBel je straks?|RM|14:02|2");
+        line("NOTIF|9|CALL|Missed call|Anna\\n+31612345678||14:20|1");
+        line("NOTIF|4|WA|Family|Piet: Etenstijd \\p 18:00|RMN|14:05|1");
         shot("02-new-message");
         Thread.sleep(3500);
         shot("03-list");
 
+        select(5); // the "SMS" header: fold it
+        command("cmdOpen", "mainList");
+        shot("03b-sms-folded");
+        command("cmdOpen", "mainList"); // unfold again
+
+        select(4); // "Anna (2): Bel je straks?"
         command("cmdOpen", "mainList");
         shot("04-detail");
         command("cmdReply", "detailForm");
@@ -55,7 +62,6 @@ public class UiPreview {
         line("CALL|ACTIVE|+31612345678|Anna");
         shot("07-in-call");
         line("CALL|IDLE||");
-        line("NOTIF|9|CALL|Missed call|Anna\\n+31612345678||14:20");
         line("STATUS|Reply sent");
         Thread.sleep(800);
         shot("08-status");
@@ -74,6 +80,11 @@ public class UiPreview {
         Class<?> codec = Class.forName("w800companion.Codec", true, midlet.getClass().getClassLoader());
         String[] fields = (String[]) codec.getMethod("split", String.class).invoke(null, raw);
         call("lineReceived", new Class<?>[] {String[].class}, (Object) fields);
+    }
+
+    private static void select(int index) throws Exception {
+        Object list = field("mainList");
+        list.getClass().getMethod("setSelectedIndex", int.class, boolean.class).invoke(list, index, true);
     }
 
     private static Object field(String name) throws Exception {
