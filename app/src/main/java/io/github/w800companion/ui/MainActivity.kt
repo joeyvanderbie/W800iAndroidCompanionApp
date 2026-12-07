@@ -1,6 +1,7 @@
 package io.github.w800companion.ui
 
 import android.Manifest
+import android.bluetooth.BluetoothAdapter
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -76,7 +77,10 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private val bluetoothPermissions = arrayOf(Manifest.permission.BLUETOOTH_CONNECT)
+private val bluetoothPermissions = arrayOf(
+    Manifest.permission.BLUETOOTH_CONNECT,
+    Manifest.permission.BLUETOOTH_ADVERTISE,
+)
 
 private val phonePermissions = arrayOf(
     Manifest.permission.READ_PHONE_STATE,
@@ -164,6 +168,19 @@ private fun MainScreen() {
         StepRow("6. Pair the W800i with this phone", null, "Bluetooth") {
             context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Can't find this phone on the W800i? Make it visible for 2 minutes, then use Search " +
+                    "in the W800i app.",
+                modifier = Modifier.weight(1f),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedButton(onClick = { makeDiscoverable(context) }, enabled = btOk) { Text("Make visible") }
+        }
+        Hint(
+            "Or choose Enter address in the W800i app's phone list. This phone's Bluetooth address is " +
+                "under Settings → About phone (Bluetooth address).",
+        )
         StepRow("7. Install the app on the W800i", null, "Send") {
             if (MidletInstaller.isBundled(context)) {
                 MidletInstaller.share(context)
@@ -270,6 +287,17 @@ private fun ToggleRow(label: String, checked: Boolean, onChange: (Boolean) -> Un
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** Asks Android to make this phone discoverable, so a W800i inquiry ("Search") can find it. */
+private fun makeDiscoverable(context: Context) {
+    val intent = Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)
+        .putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120)
+    try {
+        context.startActivity(intent)
+    } catch (e: Exception) {
+        Toast.makeText(context, "Could not make the phone visible: ${e.message}", Toast.LENGTH_LONG).show()
     }
 }
 

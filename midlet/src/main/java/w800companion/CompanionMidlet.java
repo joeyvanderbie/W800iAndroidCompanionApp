@@ -80,6 +80,14 @@ public final class CompanionMidlet extends MIDlet
     private Notif detailNotif;
     private TextBox replyBox;
     private Notif replyTarget;
+    /** Screen to go back to when a reply is cancelled (detail or new-message pop-up). */
+    private Displayable replyReturn;
+
+    /** "New message" pop-up with Reply / Open / Close. */
+    private Form popup;
+    private Notif popupNotif;
+    /** The pop-up brought the app to the front: hide it again when the user is done. */
+    private boolean popupWoke;
 
     private Form callForm;
     private Displayable beforeCall;
@@ -101,6 +109,10 @@ public final class CompanionMidlet extends MIDlet
     private final Command cmdBack = new Command("Back", Command.BACK, 1);
     private final Command cmdRead = new Command("Mark read", Command.SCREEN, 2);
     private final Command cmdDismiss = new Command("Dismiss", Command.SCREEN, 3);
+    // New-message pop-up
+    private final Command cmdPopupReply = new Command("Reply", Command.OK, 1);
+    private final Command cmdPopupClose = new Command("Close", Command.BACK, 1);
+    private final Command cmdPopupOpen = new Command("Open", Command.SCREEN, 2);
     // Reply
     private final Command cmdSend = new Command("Send", Command.OK, 1);
     private final Command cmdCancel = new Command("Cancel", Command.BACK, 1);
@@ -221,6 +233,8 @@ public final class CompanionMidlet extends MIDlet
             refreshMain();
             if (shown == detailForm) {
                 showMain();
+            } else if (shown == popup) {
+                finishPopup();
             }
         } else if ("NOTIF".equals(type)) {
             Notif n = new Notif();
@@ -273,6 +287,9 @@ public final class CompanionMidlet extends MIDlet
         if (detailNotif != null && detailNotif.id.equals(id) && shown == detailForm) {
             showMain();
         }
+        if (popupNotif != null && popupNotif.id.equals(id) && shown == popup) {
+            finishPopup(); // read or dismissed on the Android phone
+        }
     }
 
     private int indexOf(String id) {
@@ -285,25 +302,69 @@ public final class CompanionMidlet extends MIDlet
     }
 
     /** Vibrate + beep; pop up a short alert when the main list is showing. */
-    /** A new message arrived: pop up, beep and vibrate - also when the app is hidden. */
+    /**
+     * A new message arrived: show the "new message" pop-up (Reply / Open /
+     * Close), beep and vibrate - also when the app is hidden, in which case
+     * showing the pop-up brings the app to the front.
+     */
     private void announce(Notif n) {
-        Alert a = new Alert(n.appName(), n.title + "\n" + n.preview(), null, AlertType.INFO);
-        a.setTimeout(3000);
-        if (!isVisible()) {
-            // Hidden: setting a screen asks the W800i to bring the app to the
-            // front. Done directly, because the delayed path needs callSerially.
-            rememberSelection();
-            mainList = buildMainList();
-            shown = mainList;
-            lastScreen = mainList;
-            lastScreenChange = System.currentTimeMillis();
-            display.setCurrent(a, mainList);
-        } else if (shown == mainList) {
-            show(a, mainList);
-        } else {
+        boolean visible = isVisible();
+        if (visible && shown != mainList && shown != popup) {
+            // Reading a message or typing a reply: don't interrupt, just signal.
             AlertType.INFO.playSound(display);
+            display.vibrate(300);
+            return;
         }
+        if (!visible) {
+            popupWoke = true;
+            rememberSelection();
+            mainList = buildMainList(); // up to date for when the pop-up closes
+        } else if (shown != popup) {
+            popupWoke = false;
+        }
+        showPopup(n);
+        AlertType.INFO.playSound(display);
         display.vibrate(300);
+    }
+
+    private void showPopup(Notif n) {
+        popupNotif = n;
+        popup = new Form(n.appName());
+        popup.append(new StringItem(null, n.title + "\n"));
+        popup.append(new StringItem(null, n.preview()));
+        if (n.canReply()) {
+            popup.addCommand(cmdPopupReply);
+        }
+        popup.addCommand(cmdPopupClose);
+        popup.addCommand(cmdPopupOpen);
+        popup.setCommandListener(this);
+        show(popup);
+    }
+
+    /** Leaves the pop-up / reply flow: back to the background if the message woke us. */
+    private void finishPopup() {
+        boolean hide = popupWoke;
+        popupWoke = false;
+        popup = null;
+        popupNotif = null;
+        if (hide) {
+            show(null);
+        } else {
+            showMain();
+        }
+    }
+
+    private void popupCommand(Command c) {
+        Notif n = popupNotif;
+        if (c == cmdPopupClose || n == null) {
+            finishPopup();
+        } else if (c == cmdPopupReply) {
+            showReply(n);
+        } else if (c == cmdPopupOpen) {
+            popupWoke = false;
+            popup = null;
+            showDetail(n);
+        }
     }
 
     /**
@@ -451,6 +512,7 @@ public final class CompanionMidlet extends MIDlet
 
     private void showReply(Notif n) {
         replyTarget = n;
+        replyReturn = shown;
         String t = n.title.length() > 20 ? n.title.substring(0, 20) : n.title;
         replyBox = new TextBox("To " + t, "", 500, TextField.ANY);
         replyBox.addCommand(cmdSend);
@@ -570,6 +632,8 @@ public final class CompanionMidlet extends MIDlet
             detailCommand(c);
         } else if (d == replyBox) {
             replyCommand(c);
+        } else if (d == popup) {
+            popupCommand(c);
         } else if (d == callForm) {
             callCommand(c);
         }
@@ -621,11 +685,15 @@ public final class CompanionMidlet extends MIDlet
 
     private void replyCommand(Command c) {
         if (c == cmdCancel) {
-            back(detailForm);
+            back(replyReturn);
         } else if (c == cmdSend && replyTarget != null) {
             String text = replyBox.getString();
             if (text.length() > 0 && send(new String[] {"REPLY", replyTarget.id, text})) {
-                showMain();
+                if (replyReturn != null && replyReturn == popup) {
+                    finishPopup();
+                } else {
+                    showMain();
+                }
             }
         }
     }

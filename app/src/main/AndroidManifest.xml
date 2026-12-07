@@ -3,6 +3,8 @@
 
     <!-- Bluetooth RFCOMM server for the W800i -->
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Make the phone visible so the W800i's Bluetooth search can find it -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
     <!-- Calls: state + caller number, contact names, answer / end -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />

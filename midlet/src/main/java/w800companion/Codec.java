@@ -87,6 +87,27 @@ public final class Codec {
         return out;
     }
 
+    /**
+     * Normalizes a Bluetooth address typed by the user ("a1:b2:c3:d4:e5:f6",
+     * "A1-B2-...", "a1b2c3d4e5f6") to the JSR-82 form "A1B2C3D4E5F6".
+     * Returns null when it is not 12 hexadecimal digits.
+     */
+    public static String normalizeAddress(String input) {
+        if (input == null) {
+            return null;
+        }
+        StringBuffer b = new StringBuffer(12);
+        for (int i = 0; i < input.length(); i++) {
+            char c = Character.toUpperCase(input.charAt(i));
+            if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F')) {
+                b.append(c);
+            } else if (c != ':' && c != '-' && c != ' ' && c != '.') {
+                return null;
+            }
+        }
+        return b.length() == 12 ? b.toString() : null;
+    }
+
     /** Returns field {@code i} or "" when the line is too short. */
     public static String field(String[] fields, int i) {
         return i < fields.length ? fields[i] : "";

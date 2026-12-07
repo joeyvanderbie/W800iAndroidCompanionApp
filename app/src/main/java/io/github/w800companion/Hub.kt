@@ -7,6 +7,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.service.notification.StatusBarNotification
 import android.util.Log
 import io.github.w800companion.calls.CallController
@@ -225,11 +227,27 @@ object Hub {
             RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
             action.actionIntent.send(appContext, 0, intent)
             event("Reply sent to ${entry.n.title}")
+            markReadAfterReply(entry)
             "Reply sent"
         } catch (e: Exception) {
             Log.w(TAG, "Reply failed", e)
             "Reply failed"
         }
+    }
+
+    /**
+     * Replying means the chat has been read: trigger its "mark as read"
+     * action too. Delayed a little so the messaging app handles the reply first.
+     */
+    private fun markReadAfterReply(entry: NotificationStore.Entry) {
+        val read = entry.n.readAction ?: return
+        Handler(Looper.getMainLooper()).postDelayed({
+            try {
+                read.actionIntent.send()
+            } catch (e: Exception) {
+                Log.w(TAG, "Mark as read after reply failed", e)
+            }
+        }, 700)
     }
 
     private fun markRead(id: Int): String {

@@ -13,6 +13,8 @@ import javax.microedition.lcdui.CommandListener;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Displayable;
 import javax.microedition.lcdui.List;
+import javax.microedition.lcdui.TextBox;
+import javax.microedition.lcdui.TextField;
 
 /**
  * Lets the user choose the Android phone. Shows the paired ("pre-known")
@@ -34,6 +36,11 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
     private final Command cmdSelect = new Command("Select", Command.OK, 1);
     private final Command cmdSearch = new Command("Search", Command.SCREEN, 2);
     private final Command cmdCancel = new Command("Cancel", Command.BACK, 3);
+    private final Command cmdAddress = new Command("Enter address", Command.SCREEN, 4);
+    private final Command cmdAddressOk = new Command("OK", Command.OK, 1);
+    private final Command cmdAddressBack = new Command("Back", Command.BACK, 1);
+
+    private TextBox addressBox;
 
     private DiscoveryAgent agent;
     private boolean searching;
@@ -44,6 +51,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         list.setSelectCommand(cmdSelect);
         list.addCommand(cmdSearch);
         list.addCommand(cmdCancel);
+        list.addCommand(cmdAddress);
         list.setCommandListener(this);
     }
 
@@ -69,7 +77,11 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         String error = null;
         try {
             agent = LocalDevice.getLocalDevice().getDiscoveryAgent();
-            paired = agent.retrieveDevices(DiscoveryAgent.PREKNOWN);
+            // Paired devices ("My devices") plus devices this phone has seen
+            // recently: an Android phone that connected to the W800i is often
+            // only in the second list.
+            paired = merge(agent.retrieveDevices(DiscoveryAgent.PREKNOWN),
+                    agent.retrieveDevices(DiscoveryAgent.CACHED));
         } catch (Exception e) {
             error = "Bluetooth error: " + e.getMessage();
         }
@@ -93,7 +105,8 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
                     add(addr[i], name[i]);
                 }
                 if (addresses.isEmpty()) {
-                    list.append("No paired devices. Pair the phone first, or use Search.", null);
+                    list.append("No phone found. Make the phone visible (button in the Android app), "
+                            + "then use Search - or use Enter address.", null);
                 }
             }
         });
@@ -122,8 +135,50 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         list.append(name, null);
     }
 
+    private static RemoteDevice[] merge(RemoteDevice[] a, RemoteDevice[] b) {
+        int na = a != null ? a.length : 0;
+        int nb = b != null ? b.length : 0;
+        RemoteDevice[] out = new RemoteDevice[na + nb];
+        int n = 0;
+        for (int i = 0; i < na; i++) {
+            out[n++] = a[i];
+        }
+        for (int i = 0; i < nb; i++) {
+            boolean dup = false;
+            for (int j = 0; j < na && !dup; j++) {
+                dup = a[j].getBluetoothAddress().equals(b[i].getBluetoothAddress());
+            }
+            if (!dup) {
+                out[n++] = b[i];
+            }
+        }
+        RemoteDevice[] trimmed = new RemoteDevice[n];
+        System.arraycopy(out, 0, trimmed, 0, n);
+        return trimmed;
+    }
+
     public void commandAction(Command c, Displayable d) {
-        if (c == cmdSelect) {
+        if (d == addressBox) {
+            if (c == cmdAddressOk) {
+                String address = Codec.normalizeAddress(addressBox.getString());
+                if (address == null) {
+                    addressBox.setTitle("12 hex digits, e.g. A1:B2:C3:D4:E5:F6");
+                    return;
+                }
+                cancelSearch();
+                callback.devicePicked(address, address);
+            } else {
+                display.setCurrent(list);
+            }
+            return;
+        }
+        if (c == cmdAddress) {
+            addressBox = new TextBox("Phone Bluetooth address", "", 17, TextField.ANY);
+            addressBox.addCommand(cmdAddressOk);
+            addressBox.addCommand(cmdAddressBack);
+            addressBox.setCommandListener(this);
+            display.setCurrent(addressBox);
+        } else if (c == cmdSelect) {
             int i = list.getSelectedIndex();
             if (i >= 0 && i < addresses.size()) {
                 cancelSearch();

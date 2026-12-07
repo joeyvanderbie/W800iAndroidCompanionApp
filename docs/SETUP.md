@@ -101,8 +101,14 @@ your firmware allows.
 1. In the Android app press **Start**. The status shows *Waiting for the W800i
    to connect*, and a status notification appears.
 2. On the W800i start **W800 Companion** (*Organizer → Applications*).
-3. Choose the Fairphone from the list (*Search* finds unpaired phones, but the
-   phones must be paired for the connection to be accepted).
+3. Choose the Fairphone from the list. The list shows the W800i's paired and
+   recently seen devices. If the Fairphone is not there:
+   * press **Make visible** in the Android app (visible for 2 minutes) and then
+     **Search** in the W800i app, or
+   * choose **Enter address** and type the Fairphone's Bluetooth address
+     (*Settings → About phone → Bluetooth address* on the Fairphone).
+
+   The phones must be paired for the connection to be accepted.
 4. Allow Bluetooth access when asked. The title changes to **Connected**.
 5. In the Android app press **Send test message to the W800i**. It should
    buzz on the W800i; reply to it and the Android app shows
@@ -127,7 +133,8 @@ Choosing *Exit* stops the app and the connection.
 | **Reject** | Rejects the call. |
 | **Silence** | Mutes the Android phone's ringer for this call and stops the W800i ringing. |
 | **Hang up** (during a call) | Ends the call. |
-| Message → **Reply** | Type with T9, **Send**; sent through WhatsApp/SMS's own reply action. |
+| New-message pop-up → **Reply** / **Open** / **Close** | Reply right away, open the chat, or close the pop-up. If the message woke the app from the background, it goes back to the background afterwards. |
+| Message → **Reply** | Type with T9, **Send**; sent through WhatsApp/SMS's own reply action. The chat is then marked as read on the Android phone. |
 | Message → **Mark read** / **Dismiss** | Marks the chat read / removes the notification on the Android phone. |
 | List → **Refresh list** | Re-sends all current notifications. |
 | List → **Reconnect** | Reconnects right away (it also retries by itself). |

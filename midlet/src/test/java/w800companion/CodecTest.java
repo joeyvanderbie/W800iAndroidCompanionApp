@@ -74,4 +74,14 @@ public class CodecTest {
         assertEquals("IDLE", Codec.field(f, 1));
         assertEquals("", Codec.field(f, 3));
     }
+
+    @Test
+    public void normalizesTypedBluetoothAddresses() {
+        assertEquals("A1B2C3D4E5F6", Codec.normalizeAddress("a1:b2:c3:d4:e5:f6"));
+        assertEquals("A1B2C3D4E5F6", Codec.normalizeAddress(" A1-B2-C3-D4-E5-F6 "));
+        assertEquals("A1B2C3D4E5F6", Codec.normalizeAddress("a1b2c3d4e5f6"));
+        assertEquals(null, Codec.normalizeAddress("a1:b2:c3"));
+        assertEquals(null, Codec.normalizeAddress("g1:b2:c3:d4:e5:f6"));
+        assertEquals(null, Codec.normalizeAddress(null));
+    }
 }
