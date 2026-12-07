@@ -10,7 +10,6 @@ import javax.microedition.lcdui.Command;
 import javax.microedition.lcdui.CommandListener;
 import javax.microedition.lcdui.Display;
 import javax.microedition.lcdui.Displayable;
-import javax.microedition.lcdui.Font;
 import javax.microedition.lcdui.Form;
 import javax.microedition.lcdui.Image;
 import javax.microedition.lcdui.List;
@@ -69,7 +68,8 @@ public final class CompanionMidlet extends MIDlet
     private final Inbox inbox = new Inbox();
     /** Rows currently in mainList (Vector of Inbox.Row), same order as the list items. */
     private Vector rows = new Vector();
-    private Font headerFont;
+    /** Key of the selected row, so the selection survives rebuilding the list. */
+    private String selectedKey;
     private Image iconWhatsApp;
     private Image iconSms;
     private Image iconCall;
@@ -117,14 +117,13 @@ public final class CompanionMidlet extends MIDlet
             // Back from the background (after "Hide", or after the phone paused
             // us). "Hide" set the current screen to null, so the phone has
             // nothing to show by itself: put the last screen back.
-            show(lastScreen != null ? lastScreen : mainList);
+            back(lastScreen);
             return;
         }
         started = true;
         display = Display.getDisplay(this);
         settings.load();
 
-        headerFont = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.getDefaultFont().getSize());
         iconWhatsApp = loadImage("/wa.png");
         iconSms = loadImage("/sms.png");
         iconCall = loadImage("/call.png");
@@ -132,21 +131,13 @@ public final class CompanionMidlet extends MIDlet
         iconOpen = loadImage("/open.png");
         iconFolded = loadImage("/folded.png");
 
-        mainList = new List("W800 Companion", List.IMPLICIT);
-        mainList.setSelectCommand(cmdOpen);
-        mainList.addCommand(cmdHide);
-        mainList.addCommand(cmdReconnect);
-        mainList.addCommand(cmdSync);
-        mainList.addCommand(cmdChoose);
-        mainList.addCommand(cmdExit);
-        mainList.setCommandListener(this);
-        refreshMain();
+        mainList = buildMainList();
 
         link = new Link(this, settings);
         if (settings.address == null) {
             showPicker();
         } else {
-            show(mainList);
+            showMain();
             link.start();
         }
     }
@@ -176,7 +167,7 @@ public final class CompanionMidlet extends MIDlet
                     // Lost the phone while ringing: stop buzzing.
                     endCallScreen();
                 }
-                refreshMainTitle();
+                refreshMain();
             }
         });
     }
@@ -201,7 +192,7 @@ public final class CompanionMidlet extends MIDlet
             notifs.removeAllElements();
             refreshMain();
             if (shown == detailForm) {
-                show(mainList);
+                showMain();
             }
         } else if ("NOTIF".equals(type)) {
             Notif n = new Notif();
@@ -252,7 +243,7 @@ public final class CompanionMidlet extends MIDlet
             refreshMain();
         }
         if (detailNotif != null && detailNotif.id.equals(id) && shown == detailForm) {
-            show(mainList);
+            showMain();
         }
     }
 
@@ -278,36 +269,93 @@ public final class CompanionMidlet extends MIDlet
         }
     }
 
-    /** Rebuilds the inbox list, keeping the selected row selected. */
+    /**
+     * Brings the main list up to date.
+     *
+     * <p>The list is never changed while it is not on screen: on the W800i a
+     * List that was emptied and refilled behind another screen (an alert, a
+     * message, or with the app hidden) came back as one blank row. Instead,
+     * a completely new List is built whenever the main screen is shown.</p>
+     */
     private void refreshMain() {
-        String selectedKey = null;
+        if (shown == mainList) {
+            showMain();
+        }
+    }
+
+    /** Builds a fresh main list and shows it. */
+    private void showMain() {
+        rememberSelection();
+        mainList = buildMainList();
+        show(mainList);
+    }
+
+    /** Shows [d], or a freshly built main list when [d] is the main list (or nothing). */
+    private void back(Displayable d) {
+        if (d == null || d == mainList) {
+            showMain();
+        } else {
+            show(d);
+        }
+    }
+
+    private void rememberSelection() {
+        if (mainList == null) {
+            return;
+        }
         int sel = mainList.getSelectedIndex();
         if (sel >= 0 && sel < rows.size()) {
             selectedKey = ((Inbox.Row) rows.elementAt(sel)).key();
         }
-        rows = inbox.rows(notifs);
-        mainList.deleteAll();
-        int newSel = -1;
-        for (int i = 0; i < rows.size(); i++) {
-            Inbox.Row row = (Inbox.Row) rows.elementAt(i);
-            int idx = mainList.append(row.label, row.header ? (row.folded ? iconFolded : iconOpen) : iconFor(row.section));
-            if (row.header && headerFont != null) {
-                mainList.setFont(idx, headerFont);
+    }
+
+    private List buildMainList() {
+        List list = new List(mainTitle(), List.IMPLICIT);
+        if (linkState != Link.CONNECTED) {
+            list.setTicker(new Ticker(linkDetail));
+        }
+        list.setSelectCommand(cmdOpen);
+        list.addCommand(cmdHide);
+        list.addCommand(cmdReconnect);
+        list.addCommand(cmdSync);
+        list.addCommand(cmdChoose);
+        list.addCommand(cmdExit);
+        list.setCommandListener(this);
+        try {
+            rows = inbox.rows(notifs);
+            int newSel = 0;
+            for (int i = 0; i < rows.size(); i++) {
+                Inbox.Row row = (Inbox.Row) rows.elementAt(i);
+                Image icon = row.header ? (row.folded ? iconFolded : iconOpen) : iconFor(row.section);
+                list.append(row.label, icon);
+                if (row.key().equals(selectedKey)) {
+                    newSel = i;
+                }
             }
-            if (row.key().equals(selectedKey)) {
-                newSel = idx;
+            if (rows.isEmpty()) {
+                list.append("(no messages)", null);
             }
+            list.setSelectedIndex(newSel, true);
+        } catch (Throwable t) {
+            // Show something usable plus the error, so it can be reported.
+            list.deleteAll();
+            rows = new Vector();
+            for (int i = 0; i < notifs.size(); i++) {
+                Notif n = (Notif) notifs.elementAt(i);
+                rows.addElement(new Inbox.Row(false, n.app, n, Inbox.chatLabel(n), false));
+                list.append(Inbox.chatLabel(n), null);
+            }
+            list.setTicker(new Ticker("List error: " + t));
         }
-        if (rows.isEmpty()) {
-            mainList.append("(no messages)", null);
+        return list;
+    }
+
+    private String mainTitle() {
+        if (linkState == Link.CONNECTED) {
+            int unread = Inbox.unread(notifs);
+            return unread == 0 ? "Connected" : "Connected (" + unread + ")";
         }
-        if (newSel < 0 && sel >= 0) {
-            newSel = sel < mainList.size() ? sel : mainList.size() - 1;
-        }
-        if (newSel >= 0 && mainList.size() > 0) {
-            mainList.setSelectedIndex(newSel, true);
-        }
-        refreshMainTitle();
+        return linkState == Link.OFFLINE ? "Offline" : "Connecting";
     }
 
     private Image iconFor(String section) {
@@ -339,17 +387,6 @@ public final class CompanionMidlet extends MIDlet
             return Integer.parseInt(s);
         } catch (NumberFormatException e) {
             return 1;
-        }
-    }
-
-    private void refreshMainTitle() {
-        if (linkState == Link.CONNECTED) {
-            int unread = Inbox.unread(notifs);
-            mainList.setTitle(unread == 0 ? "Connected" : "Connected (" + unread + ")");
-            mainList.setTicker(null);
-        } else {
-            mainList.setTitle(linkState == Link.OFFLINE ? "Offline" : "Connecting");
-            mainList.setTicker(new Ticker(linkDetail));
         }
     }
 
@@ -429,7 +466,7 @@ public final class CompanionMidlet extends MIDlet
         ringing = false;
         display.vibrate(0);
         if (callForm != null && shown == callForm) {
-            show(beforeCall != null ? beforeCall : mainList);
+            back(beforeCall);
         }
         callForm = null;
     }
@@ -471,7 +508,7 @@ public final class CompanionMidlet extends MIDlet
             link.start();
             link.reconnect(true);
         }
-        show(mainList);
+        showMain();
     }
 
     // ------------------------------------------------------------------
@@ -520,27 +557,27 @@ public final class CompanionMidlet extends MIDlet
     private void detailCommand(Command c) {
         Notif n = detailNotif;
         if (c == cmdBack || n == null) {
-            show(mainList);
+            showMain();
         } else if (c == cmdReply) {
             showReply(n);
         } else if (c == cmdRead) {
             if (send(new String[] {"READ", n.id})) {
-                show(mainList);
+                showMain();
             }
         } else if (c == cmdDismiss) {
             if (send(new String[] {"DISMISS", n.id})) {
-                show(mainList);
+                showMain();
             }
         }
     }
 
     private void replyCommand(Command c) {
         if (c == cmdCancel) {
-            show(detailForm != null ? (Displayable) detailForm : mainList);
+            back(detailForm);
         } else if (c == cmdSend && replyTarget != null) {
             String text = replyBox.getString();
             if (text.length() > 0 && send(new String[] {"REPLY", replyTarget.id, text})) {
-                show(mainList);
+                showMain();
             }
         }
     }
@@ -557,7 +594,7 @@ public final class CompanionMidlet extends MIDlet
             display.vibrate(0);
             send(new String[] {"SILENCE"});
         } else if (c == cmdBack) {
-            show(beforeCall != null ? beforeCall : mainList);
+            back(beforeCall);
         }
     }
 
