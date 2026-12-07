@@ -86,6 +86,8 @@ public final class CompanionMidlet extends MIDlet
     private volatile boolean ringing;
     private volatile boolean silenced;
     private volatile int ringGeneration;
+    /** The call screen woke the app from the background: hide it again afterwards. */
+    private boolean hideAfterCall;
 
     // Main list
     private final Command cmdOpen = new Command("Open", Command.OK, 1);
@@ -173,11 +175,37 @@ public final class CompanionMidlet extends MIDlet
     }
 
     public void lineReceived(final String[] f) {
+        if (!isVisible()) {
+            // The W800i does not run callSerially() for a MIDlet in the
+            // background: messages would wait until the app is opened again.
+            // Handle them right here on the Bluetooth thread instead.
+            handleLineSafely(f);
+            return;
+        }
         display.callSerially(new Runnable() {
             public void run() {
-                handleLine(f);
+                handleLineSafely(f);
             }
         });
+    }
+
+    /**
+     * Not synchronized on purpose: on the Bluetooth thread this may show a
+     * screen, which can wait for the UI thread; holding a lock the UI thread
+     * also needs would then deadlock.
+     */
+    private void handleLineSafely(String[] f) {
+        try {
+            handleLine(f);
+        } catch (Throwable t) {
+            // Never let one bad message stop the Bluetooth thread.
+        }
+    }
+
+    /** True when this app is on the phone's screen (not hidden or in the background). */
+    private boolean isVisible() {
+        Displayable cur = display.getCurrent();
+        return cur != null && cur.isShown();
     }
 
     private void handleLine(String[] f) {
@@ -257,16 +285,25 @@ public final class CompanionMidlet extends MIDlet
     }
 
     /** Vibrate + beep; pop up a short alert when the main list is showing. */
+    /** A new message arrived: pop up, beep and vibrate - also when the app is hidden. */
     private void announce(Notif n) {
-        display.vibrate(300);
-        Displayable cur = shown;
-        if (cur == mainList) {
-            Alert a = new Alert(n.appName(), n.title + "\n" + n.preview(), null, AlertType.INFO);
-            a.setTimeout(3000);
+        Alert a = new Alert(n.appName(), n.title + "\n" + n.preview(), null, AlertType.INFO);
+        a.setTimeout(3000);
+        if (!isVisible()) {
+            // Hidden: setting a screen asks the W800i to bring the app to the
+            // front. Done directly, because the delayed path needs callSerially.
+            rememberSelection();
+            mainList = buildMainList();
+            shown = mainList;
+            lastScreen = mainList;
+            lastScreenChange = System.currentTimeMillis();
+            display.setCurrent(a, mainList);
+        } else if (shown == mainList) {
             show(a, mainList);
         } else {
             AlertType.INFO.playSound(display);
         }
+        display.vibrate(300);
     }
 
     /**
@@ -278,7 +315,9 @@ public final class CompanionMidlet extends MIDlet
      * a completely new List is built whenever the main screen is shown.</p>
      */
     private void refreshMain() {
-        if (shown == mainList) {
+        // Only when visible: showing a screen from the background would bring
+        // the app to the front for every small update.
+        if (shown == mainList && isVisible()) {
             showMain();
         }
     }
@@ -432,6 +471,9 @@ public final class CompanionMidlet extends MIDlet
             }
         } else if ("ACTIVE".equals(state)) {
             ringing = false;
+            if (!isVisible() && shown != callForm) {
+                return; // an outgoing call made on the Android phone: don't wake the W800i
+            }
             showCallScreen(false, number, name);
         } else {
             endCallScreen();
@@ -442,6 +484,7 @@ public final class CompanionMidlet extends MIDlet
         Displayable cur = shown;
         if (cur != callForm || callForm == null) {
             beforeCall = (cur == null || cur instanceof Alert) ? mainList : cur;
+            hideAfterCall = !isVisible();
         }
         callForm = new Form(incoming ? "Incoming call" : "In call");
         String who = name.length() > 0 ? name : (number.length() > 0 ? number : "Unknown number");
@@ -466,8 +509,13 @@ public final class CompanionMidlet extends MIDlet
         ringing = false;
         display.vibrate(0);
         if (callForm != null && shown == callForm) {
-            back(beforeCall);
+            if (hideAfterCall) {
+                show(null); // back to where the user was: app in the background
+            } else {
+                back(beforeCall);
+            }
         }
+        hideAfterCall = false;
         callForm = null;
     }
 
@@ -644,13 +692,20 @@ public final class CompanionMidlet extends MIDlet
         }, wait);
     }
 
+    /**
+     * Short confirmation such as "Reply sent" or "Marked as read": text only,
+     * no sound or vibration (that is reserved for new messages and calls).
+     */
     private void info(String text) {
+        if (!isVisible()) {
+            return; // confirmations only matter while the user is looking
+        }
         Displayable next = shown;
         if (next == null || next instanceof Alert) {
             next = mainList;
         }
-        Alert a = new Alert("W800 Companion", text, null, AlertType.INFO);
-        a.setTimeout(2000);
+        Alert a = new Alert("W800 Companion", text, null, null);
+        a.setTimeout(1500);
         show(a, next);
     }
 }

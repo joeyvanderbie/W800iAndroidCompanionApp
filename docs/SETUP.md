@@ -111,8 +111,10 @@ your firmware allows.
 ### Keep it running in the background
 
 Choose **Hide** (right soft key in the list) on the W800i: Sony Ericsson phones
-keep Java apps running in the background, so the connection stays up and the
-W800i should still ring for calls (part of the first test checklist below).
+keep Java apps running in the background, so the connection stays up. A new
+message or an incoming call brings the app back to the front with a pop-up and
+vibration; after a call it goes back to the background. Updates without a new
+message (your own replies, messages marked as read) do not wake it.
 Choosing *Exit* stops the app and the connection.
 
 ## Using it
