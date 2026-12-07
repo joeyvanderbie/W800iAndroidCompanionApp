@@ -34,7 +34,8 @@ class NotificationStore(private val maxEntries: Int = 30) {
 
     data class Entry(val id: Int, val n: ForwardedNotification) {
         val canReply get() = n.replyAction != null || n.localReply
-        val canMarkRead get() = n.readAction != null
+        // Own entries (missed calls, test messages) can always be "read": that removes them.
+        val canMarkRead get() = n.readAction != null || isSynthetic(n.key)
 
         fun flags(alert: Boolean) = buildString {
             if (canReply) append('R')

@@ -63,6 +63,8 @@ public final class ChatView extends Canvas {
     private final Font titleFont = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_LARGE);
     private final Font bold = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_BOLD, Font.SIZE_MEDIUM);
     private final Font plain = Font.getFont(Font.FACE_SYSTEM, Font.STYLE_PLAIN, Font.SIZE_MEDIUM);
+    /** Message text: bold reads better on the W800i screen (names stand out by colour). */
+    private final Font textFont = bold;
 
     private CommandListener listener;
     private Command fireCommand;
@@ -127,16 +129,16 @@ public final class ChatView extends Canvas {
             boolean sameAsPrevious = prevSender != null && prevMe == m.me
                     && (m.sender.length() == 0 || m.sender.equals(prevSender));
             b.name = !sameAsPrevious && m.sender.length() > 0 ? m.sender : null;
-            Vector lines = wrap(m.text, plain, maxBubble - 2 * PAD);
+            Vector lines = wrap(m.text, textFont, maxBubble - 2 * PAD);
             b.lines = new String[lines.size()];
             lines.copyInto(b.lines);
 
             int textW = b.name != null ? bold.stringWidth(b.name) : 0;
             for (int l = 0; l < b.lines.length; l++) {
-                textW = Math.max(textW, plain.stringWidth(b.lines[l]));
+                textW = Math.max(textW, textFont.stringWidth(b.lines[l]));
             }
             b.w = Math.min(maxBubble, textW + 2 * PAD);
-            b.h = 2 * PAD + b.lines.length * plain.getHeight() + (b.name != null ? bold.getHeight() : 0);
+            b.h = 2 * PAD + b.lines.length * textFont.getHeight() + (b.name != null ? bold.getHeight() : 0);
             b.x = m.me ? width - MARGIN - b.w : MARGIN;
             b.y = y;
             y += b.h + GAP;
@@ -234,11 +236,11 @@ public final class ChatView extends Canvas {
                 }
                 ty += bold.getHeight();
             }
-            g.setFont(plain);
+            g.setFont(textFont);
             g.setColor(TEXT);
             for (int l = 0; l < b.lines.length; l++) {
                 g.drawString(b.lines[l], b.x + PAD, ty, Graphics.TOP | Graphics.LEFT);
-                ty += plain.getHeight();
+                ty += textFont.getHeight();
             }
         }
 
@@ -294,7 +296,7 @@ public final class ChatView extends Canvas {
         } catch (IllegalArgumentException e) {
             return; // soft keys etc.
         }
-        int step = plain.getHeight() * 2;
+        int step = textFont.getHeight() * 2;
         if (action == UP) {
             scroll -= step;
             repaint();

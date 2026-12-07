@@ -66,5 +66,7 @@ class NotificationStoreTest {
         assertEquals("N", plain.flags(alert = true))
         val test = store.upsert(n("t").copy(localReply = true)).entry
         assertEquals("RN", test.flags(alert = true))
+        val synthetic = store.upsert(n(NotificationStore.SYNTHETIC_PREFIX + "TEST:1").copy(localReply = true)).entry
+        assertEquals("own entries can be marked read", "RMN", synthetic.flags(alert = true))
     }
 }

@@ -654,6 +654,12 @@ public final class CompanionMidlet extends MIDlet
             popupCommand(c);
         } else if (d == callForm) {
             callCommand(c);
+        } else {
+            // A screen we no longer track (should not happen): never leave the
+            // user stuck on it.
+            popup = null;
+            popupWoke = false;
+            showMain();
         }
     }
 
@@ -750,9 +756,11 @@ public final class CompanionMidlet extends MIDlet
 
     private void show(Displayable d) {
         shown = d;
-        if (d != null) {
-            lastScreen = d;
-        }
+        // Going to the background (d == null) always comes back to the list:
+        // a pop-up, reply box or call screen that was left behind may already
+        // be closed, and showing it again left a screen whose buttons did
+        // nothing (reported: a stuck test-message pop-up).
+        lastScreen = d != null ? d : mainList;
         lastScreenChange = System.currentTimeMillis();
         display.setCurrent(d);
     }
