@@ -41,6 +41,7 @@ The project has two parts that talk over Bluetooth:
 * An **inbox per app** on the W800i: *Missed calls*, *WhatsApp*, *SMS* headers
   with unread counts, one line per chat with a small app icon; select a header
   to fold it.
+* **English and Dutch**: both apps follow the language of their phone.
 * Works **without a SIM card in the W800i** and keeps working after KPN turns
   off 2G: it only uses Bluetooth.
 * Reconnects automatically; keep-alive detects when the W800i walks out of range.

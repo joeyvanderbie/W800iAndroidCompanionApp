@@ -45,7 +45,7 @@ public final class Notif {
             return "SMS";
         }
         if ("CALL".equals(app)) {
-            return "Call";
+            return T.t("Call");
         }
         return app;
     }

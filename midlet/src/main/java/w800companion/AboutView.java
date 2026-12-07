@@ -77,7 +77,25 @@ public final class AboutView extends Canvas {
         layoutWidth = width;
     }
 
+    /** Set when drawing failed, shown on screen so it can be reported. */
+    private String paintError;
+
     protected void paint(Graphics g) {
+        try {
+            paintContent(g);
+        } catch (Throwable t) {
+            paintError = t.toString();
+            g.setColor(WHITE);
+            g.fillRect(0, 0, getWidth(), getHeight());
+            g.setColor(TEXT);
+            g.setFont(Font.getDefaultFont());
+            g.drawString(title, 2, 2, Graphics.TOP | Graphics.LEFT);
+            g.drawString(T.t("Error") + ":", 2, 20, Graphics.TOP | Graphics.LEFT);
+            g.drawString(paintError, 2, 38, Graphics.TOP | Graphics.LEFT);
+        }
+    }
+
+    private void paintContent(Graphics g) {
         int w = getWidth();
         int h = getHeight();
         if (layoutWidth != w || lines == null) {

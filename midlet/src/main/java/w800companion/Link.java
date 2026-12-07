@@ -132,7 +132,7 @@ public final class Link implements Runnable, DiscoveryListener {
         int failures = 0;
         while (running) {
             if (settings.address == null) {
-                setState(OFFLINE, "No phone chosen");
+                setState(OFFLINE, T.t("No phone chosen"));
                 waitForWake(0);
                 continue;
             }
@@ -141,23 +141,23 @@ public final class Link implements Runnable, DiscoveryListener {
             try {
                 String url = settings.serviceUrl;
                 if (url == null) {
-                    setState(SEARCHING, "Searching phone...");
+                    setState(SEARCHING, T.t("Searching phone..."));
                     url = discover(settings.address);
                     if (url == null) {
-                        throw new IOException("Service not found. Is the app running on the phone?");
+                        throw new IOException(T.t("Service not found. Is the app running on the phone?"));
                     }
                     settings.serviceUrl = url;
                     settings.save();
                 }
-                setState(CONNECTING, "Connecting...");
+                setState(CONNECTING, T.t("Connecting..."));
                 StreamConnection c = (StreamConnection) Connector.open(url);
                 opened = true;
                 session(c);
-                setState(OFFLINE, "Disconnected");
+                setState(OFFLINE, T.t("Disconnected"));
             } catch (BluetoothStateException e) {
-                setState(OFFLINE, "Bluetooth off? " + message(e));
+                setState(OFFLINE, T.t("Bluetooth off?") + " " + message(e));
             } catch (SecurityException e) {
-                setState(OFFLINE, "Bluetooth not allowed");
+                setState(OFFLINE, T.t("Bluetooth not allowed"));
             } catch (IOException e) {
                 if (!opened && cached) {
                     // The phone may have restarted and got a new RFCOMM
@@ -167,7 +167,7 @@ public final class Link implements Runnable, DiscoveryListener {
                 }
                 setState(OFFLINE, message(e));
             } catch (Throwable t) {
-                setState(OFFLINE, "Error: " + message(t));
+                setState(OFFLINE, T.t("Error") + ": " + message(t));
             } finally {
                 closeConnection();
             }
@@ -178,7 +178,7 @@ public final class Link implements Runnable, DiscoveryListener {
             int idx = failures < BACKOFF_MS.length ? failures : BACKOFF_MS.length - 1;
             waitForWake(BACKOFF_MS[idx]);
         }
-        setState(OFFLINE, "Stopped");
+        setState(OFFLINE, T.t("Stopped"));
     }
 
     private void session(StreamConnection c) throws IOException {
@@ -190,7 +190,7 @@ public final class Link implements Runnable, DiscoveryListener {
             outQueue.removeAllElements();
         }
         connected = true;
-        setState(CONNECTED, settings.name != null ? settings.name : "phone");
+        setState(CONNECTED, settings.name != null ? settings.name : T.t("phone"));
 
         String platform = System.getProperty("microedition.platform");
         send(new String[] {"HELLO", PROTOCOL_VERSION, platform != null ? platform : "J2ME"});
@@ -212,7 +212,7 @@ public final class Link implements Runnable, DiscoveryListener {
         while (running) {
             int n = in.read(buf);
             if (n < 0) {
-                throw new IOException("Connection closed by phone");
+                throw new IOException(T.t("Connection closed by phone"));
             }
             lastReceived = System.currentTimeMillis();
             for (int i = 0; i < n; i++) {

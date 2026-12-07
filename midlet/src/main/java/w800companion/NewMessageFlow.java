@@ -51,11 +51,11 @@ public final class NewMessageFlow implements CommandListener {
     private Vector chats = new Vector();      // String[] {id, app, title, link: L|P}
     private Vector favourites = new Vector(); // String[] {name, label, number}
 
-    private final Command cmdSelect = new Command("Select", Command.OK, 1);
-    private final Command cmdBack = new Command("Back", Command.BACK, 1);
-    private final Command cmdOk = new Command("OK", Command.OK, 1);
-    private final Command cmdSend = new Command("Send", Command.OK, 1);
-    private final Command cmdCancel = new Command("Cancel", Command.BACK, 1);
+    private final Command cmdSelect = new Command(T.t("Select"), Command.OK, 1);
+    private final Command cmdBack = new Command(T.t("Back"), Command.BACK, 1);
+    private final Command cmdOk = new Command(T.t("OK"), Command.OK, 1);
+    private final Command cmdSend = new Command(T.t("Send"), Command.OK, 1);
+    private final Command cmdCancel = new Command(T.t("Cancel"), Command.BACK, 1);
 
     private List chooser;
     private Vector chooserRows; // String {kind} or String[] chat row
@@ -97,7 +97,7 @@ public final class NewMessageFlow implements CommandListener {
             return;
         }
         // Only replace the list when the user is still looking at it.
-        showContactList("Contacts: \"" + lastQuery + "\"", Codec.rows(field), "(no matches)", contacts.isShown());
+        showContactList(T.t("Contacts") + ": \"" + lastQuery + "\"", Codec.rows(field), T.t("(no matches)"), contacts.isShown());
     }
 
     // ------------------------------------------------------------------
@@ -114,26 +114,26 @@ public final class NewMessageFlow implements CommandListener {
         if (onlyIfShown && (chooser == null || !chooser.isShown())) {
             return;
         }
-        List list = new List("New message", List.IMPLICIT);
+        List list = new List(T.t("New message"), List.IMPLICIT);
         Vector rows = new Vector();
-        list.append("WhatsApp chats", host.icon("open"));
+        list.append(T.t("WhatsApp chats"), host.icon("open"));
         rows.addElement(ROW_HEADER);
         if (chats.isEmpty()) {
-            list.append("(none yet)", null);
+            list.append(T.t("(none yet)"), null);
             rows.addElement(ROW_NONE);
         }
         for (int i = 0; i < chats.size(); i++) {
             String[] c = (String[]) chats.elementAt(i);
             // "P": no direct link right now - the phone opens WhatsApp and the
             // user finishes with a tap there.
-            list.append(col(c, 2) + ("P".equals(col(c, 3)) ? " (phone)" : ""), host.icon("wa"));
+            list.append(col(c, 2) + ("P".equals(col(c, 3)) ? " " + T.t("(phone)") : ""), host.icon("wa"));
             rows.addElement(c);
         }
         list.append("SMS", host.icon("open"));
         rows.addElement(ROW_HEADER);
-        list.append("Choose contact...", host.icon("sms"));
+        list.append(T.t("Choose contact..."), host.icon("sms"));
         rows.addElement(ROW_CHOOSE_CONTACT);
-        list.append("Enter number...", host.icon("sms"));
+        list.append(T.t("Enter number..."), host.icon("sms"));
         rows.addElement(ROW_ENTER_NUMBER);
         list.setSelectCommand(cmdSelect);
         list.addCommand(cmdBack);
@@ -152,7 +152,7 @@ public final class NewMessageFlow implements CommandListener {
     private void showContacts() {
         lastQuery = "";
         searchToken = "";
-        showContactList("SMS: favourites", favourites, "(no favourites - use Search)", true);
+        showContactList(T.t("SMS: favourites"), favourites, T.t("(no favourites - use Search)"), true);
     }
 
     /**
@@ -164,7 +164,7 @@ public final class NewMessageFlow implements CommandListener {
     private void showContactList(String title, Vector rows, String emptyText, boolean show) {
         List list = new List(title, List.IMPLICIT);
         Vector listRows = new Vector();
-        list.append(lastQuery.length() > 0 ? "Search: " + lastQuery : "Search...", host.icon("other"));
+        list.append(lastQuery.length() > 0 ? T.t("Search") + ": " + lastQuery : T.t("Search..."), host.icon("other"));
         listRows.addElement(ROW_SEARCH);
         if (rows.isEmpty()) {
             list.append(emptyText, null);
@@ -190,7 +190,7 @@ public final class NewMessageFlow implements CommandListener {
     }
 
     private void showSearchBox() {
-        searchBox = new TextBox("Search contacts", lastQuery, 30, TextField.ANY);
+        searchBox = new TextBox(T.t("Search contacts"), lastQuery, 30, TextField.ANY);
         searchBox.addCommand(cmdOk);
         searchBox.addCommand(cmdBack);
         searchBox.setCommandListener(this);
@@ -200,19 +200,19 @@ public final class NewMessageFlow implements CommandListener {
     private void runSearch(String query) {
         lastQuery = query.trim();
         if (lastQuery.length() == 0) {
-            showContactList("SMS: favourites", favourites, "(no favourites - use Search)", true);
+            showContactList(T.t("SMS: favourites"), favourites, T.t("(no favourites - use Search)"), true);
             return;
         }
         searchToken = String.valueOf(++searchCounter);
         if (host.sendLine(new String[] {"FIND", searchToken, lastQuery})) {
-            showContactList("Searching...", new Vector(), "(searching...)", true);
+            showContactList(T.t("Searching..."), new Vector(), T.t("(searching...)"), true);
         } else {
-            showContactList("Contacts", new Vector(), "(not connected)", true);
+            showContactList(T.t("Contacts"), new Vector(), T.t("(not connected)"), true);
         }
     }
 
     private void showNumberBox() {
-        numberBox = new TextBox("Phone number", "", 20, TextField.PHONENUMBER);
+        numberBox = new TextBox(T.t("Phone number"), "", 20, TextField.PHONENUMBER);
         numberBox.addCommand(cmdOk);
         numberBox.addCommand(cmdBack);
         numberBox.setCommandListener(this);
@@ -223,7 +223,7 @@ public final class NewMessageFlow implements CommandListener {
         composeTarget = new String[] {kind, target};
         composeReturn = returnTo;
         String t = toLabel.length() > 18 ? toLabel.substring(0, 18) : toLabel;
-        composeBox = new TextBox("To " + t + ("SMS".equals(kind) ? " (SMS)" : " (WhatsApp)"), "", 500, TextField.ANY);
+        composeBox = new TextBox(T.t("To") + " " + t + ("SMS".equals(kind) ? " (SMS)" : " (WhatsApp)"), "", 500, TextField.ANY);
         composeBox.addCommand(cmdSend);
         composeBox.addCommand(cmdCancel);
         composeBox.setCommandListener(this);

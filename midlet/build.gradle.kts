@@ -25,7 +25,7 @@ plugins {
 
 val midletName = "W800 Companion"
 val midletVendor = "W800 Companion"
-val midletVersion = "1.9.0"
+val midletVersion = "1.10.0"
 val midletClass = "w800companion.CompanionMidlet"
 val jarBaseName = "W800Companion"
 
@@ -174,4 +174,7 @@ tasks.named<Test>("test") {
         rootProject.layout.projectDirectory.file("docs/protocol-test-vectors.txt").asFile.absolutePath,
     )
     inputs.file(rootProject.layout.projectDirectory.file("docs/protocol-test-vectors.txt"))
+    // TranslationsTest scans the MIDlet sources for T.t("...") texts.
+    systemProperty("midletSources", midletSrc.asFile.absolutePath)
+    inputs.dir(midletSrc)
 }

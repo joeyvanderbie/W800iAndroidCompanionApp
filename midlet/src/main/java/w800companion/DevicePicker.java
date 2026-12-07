@@ -29,16 +29,16 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
 
     private final Display display;
     private final Callback callback;
-    private final List list = new List("Choose phone", List.IMPLICIT);
+    private final List list = new List(T.t("Choose phone"), List.IMPLICIT);
     private final Vector addresses = new Vector();
     private final Vector names = new Vector();
 
-    private final Command cmdSelect = new Command("Select", Command.OK, 1);
-    private final Command cmdSearch = new Command("Search", Command.SCREEN, 2);
-    private final Command cmdCancel = new Command("Cancel", Command.BACK, 3);
-    private final Command cmdAddress = new Command("Enter address", Command.SCREEN, 4);
-    private final Command cmdAddressOk = new Command("OK", Command.OK, 1);
-    private final Command cmdAddressBack = new Command("Back", Command.BACK, 1);
+    private final Command cmdSelect = new Command(T.t("Select"), Command.OK, 1);
+    private final Command cmdSearch = new Command(T.t("Search"), Command.SCREEN, 2);
+    private final Command cmdCancel = new Command(T.t("Cancel"), Command.BACK, 3);
+    private final Command cmdAddress = new Command(T.t("Enter address"), Command.SCREEN, 4);
+    private final Command cmdAddressOk = new Command(T.t("OK"), Command.OK, 1);
+    private final Command cmdAddressBack = new Command(T.t("Back"), Command.BACK, 1);
 
     private TextBox addressBox;
 
@@ -64,7 +64,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         list.deleteAll();
         addresses.removeAllElements();
         names.removeAllElements();
-        list.append("Loading paired devices...", null);
+        list.append(T.t("Loading paired devices..."), null);
         new Thread(new Runnable() {
             public void run() {
                 loadPaired();
@@ -83,7 +83,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
             paired = merge(agent.retrieveDevices(DiscoveryAgent.PREKNOWN),
                     agent.retrieveDevices(DiscoveryAgent.CACHED));
         } catch (Exception e) {
-            error = "Bluetooth error: " + e.getMessage();
+            error = T.t("Bluetooth error") + ": " + e.getMessage();
         }
         // Resolve names here, off the UI thread: a name lookup can block.
         int count = paired != null ? paired.length : 0;
@@ -105,8 +105,8 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
                     add(addr[i], name[i]);
                 }
                 if (addresses.isEmpty()) {
-                    list.append("No phone found. Make the phone visible (button in the Android app), "
-                            + "then use Search - or use Enter address.", null);
+                    list.append(T.t("No phone found. Make the phone visible (button in the Android app), "
+                            + "then use Search - or use Enter address."), null);
                 }
             }
         });
@@ -162,7 +162,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
             if (c == cmdAddressOk) {
                 String address = Codec.normalizeAddress(addressBox.getString());
                 if (address == null) {
-                    addressBox.setTitle("12 hex digits, e.g. A1:B2:C3:D4:E5:F6");
+                    addressBox.setTitle(T.t("12 hex digits, e.g. A1:B2:C3:D4:E5:F6"));
                     return;
                 }
                 cancelSearch();
@@ -173,7 +173,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
             return;
         }
         if (c == cmdAddress) {
-            addressBox = new TextBox("Phone Bluetooth address", "", 17, TextField.ANY);
+            addressBox = new TextBox(T.t("Phone Bluetooth address"), "", 17, TextField.ANY);
             addressBox.addCommand(cmdAddressOk);
             addressBox.addCommand(cmdAddressBack);
             addressBox.setCommandListener(this);
@@ -198,9 +198,9 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         }
         try {
             searching = agent.startInquiry(DiscoveryAgent.GIAC, this);
-            list.setTitle("Searching...");
+            list.setTitle(T.t("Searching..."));
         } catch (Exception e) {
-            list.setTitle("Search failed");
+            list.setTitle(T.t("Search failed"));
         }
     }
 
@@ -229,7 +229,7 @@ public final class DevicePicker implements CommandListener, DiscoveryListener {
         searching = false;
         display.callSerially(new Runnable() {
             public void run() {
-                list.setTitle("Choose phone");
+                list.setTitle(T.t("Choose phone"));
             }
         });
     }

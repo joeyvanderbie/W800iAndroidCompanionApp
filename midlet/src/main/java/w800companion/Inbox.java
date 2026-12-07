@@ -129,7 +129,7 @@ public final class Inbox {
 
     public static String sectionName(String app) {
         if (CALLS.equals(app)) {
-            return "Missed calls";
+            return T.t("Missed calls");
         }
         if ("WA".equals(app)) {
             return "WhatsApp";
@@ -141,7 +141,7 @@ public final class Inbox {
             return "SMS";
         }
         if ("TEST".equals(app)) {
-            return "Test";
+            return T.t("Test");
         }
         return app;
     }

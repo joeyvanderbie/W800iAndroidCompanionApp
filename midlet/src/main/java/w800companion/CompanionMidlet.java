@@ -62,7 +62,7 @@ public final class CompanionMidlet extends MIDlet
     private boolean started;
 
     private int linkState = Link.OFFLINE;
-    private String linkDetail = "Starting...";
+    private String linkDetail = T.t("Starting...");
 
     private List mainList;
     private final Inbox inbox = new Inbox();
@@ -98,34 +98,34 @@ public final class CompanionMidlet extends MIDlet
     private boolean hideAfterCall;
 
     // Main list
-    private final Command cmdOpen = new Command("Open", Command.OK, 1);
-    private final Command cmdHide = new Command("Hide", Command.BACK, 1);
-    private final Command cmdNew = new Command("New message", Command.SCREEN, 1);
-    private final Command cmdAbout = new Command("About", Command.SCREEN, 5);
-    private AboutView aboutView;
+    private final Command cmdOpen = new Command(T.t("Open"), Command.OK, 1);
+    private final Command cmdHide = new Command(T.t("Hide"), Command.BACK, 1);
+    private final Command cmdNew = new Command(T.t("New message"), Command.SCREEN, 1);
+    private final Command cmdAbout = new Command(T.t("About"), Command.SCREEN, 5);
+    private Displayable aboutView;
 
     private final NewMessageFlow newMessage = new NewMessageFlow(this);
-    private final Command cmdReconnect = new Command("Reconnect", Command.SCREEN, 2);
-    private final Command cmdSync = new Command("Refresh list", Command.SCREEN, 3);
-    private final Command cmdChoose = new Command("Choose phone", Command.SCREEN, 4);
-    private final Command cmdExit = new Command("Exit", Command.EXIT, 5);
+    private final Command cmdReconnect = new Command(T.t("Reconnect"), Command.SCREEN, 2);
+    private final Command cmdSync = new Command(T.t("Refresh list"), Command.SCREEN, 3);
+    private final Command cmdChoose = new Command(T.t("Choose phone"), Command.SCREEN, 4);
+    private final Command cmdExit = new Command(T.t("Exit"), Command.EXIT, 5);
     // Detail
-    private final Command cmdReply = new Command("Reply", Command.OK, 1);
-    private final Command cmdBack = new Command("Back", Command.BACK, 1);
-    private final Command cmdRead = new Command("Mark read", Command.SCREEN, 2);
-    private final Command cmdDismiss = new Command("Dismiss", Command.SCREEN, 3);
+    private final Command cmdReply = new Command(T.t("Reply"), Command.OK, 1);
+    private final Command cmdBack = new Command(T.t("Back"), Command.BACK, 1);
+    private final Command cmdRead = new Command(T.t("Mark read"), Command.SCREEN, 2);
+    private final Command cmdDismiss = new Command(T.t("Dismiss"), Command.SCREEN, 3);
     // New-message pop-up
-    private final Command cmdPopupReply = new Command("Reply", Command.OK, 1);
-    private final Command cmdPopupClose = new Command("Close", Command.BACK, 1);
-    private final Command cmdPopupOpen = new Command("Open", Command.SCREEN, 2);
+    private final Command cmdPopupReply = new Command(T.t("Reply"), Command.OK, 1);
+    private final Command cmdPopupClose = new Command(T.t("Close"), Command.BACK, 1);
+    private final Command cmdPopupOpen = new Command(T.t("Open"), Command.SCREEN, 2);
     // Reply
-    private final Command cmdSend = new Command("Send", Command.OK, 1);
-    private final Command cmdCancel = new Command("Cancel", Command.BACK, 1);
+    private final Command cmdSend = new Command(T.t("Send"), Command.OK, 1);
+    private final Command cmdCancel = new Command(T.t("Cancel"), Command.BACK, 1);
     // Call
-    private final Command cmdAnswer = new Command("Answer", Command.OK, 1);
-    private final Command cmdReject = new Command("Reject", Command.BACK, 1);
-    private final Command cmdSilence = new Command("Silence", Command.SCREEN, 2);
-    private final Command cmdHangUp = new Command("Hang up", Command.OK, 1);
+    private final Command cmdAnswer = new Command(T.t("Answer"), Command.OK, 1);
+    private final Command cmdReject = new Command(T.t("Reject"), Command.BACK, 1);
+    private final Command cmdSilence = new Command(T.t("Silence"), Command.SCREEN, 2);
+    private final Command cmdHangUp = new Command(T.t("Hang up"), Command.OK, 1);
 
     // ------------------------------------------------------------------
     // MIDlet lifecycle
@@ -468,7 +468,7 @@ public final class CompanionMidlet extends MIDlet
                 }
             }
             if (rows.isEmpty()) {
-                list.append("(no messages)", null);
+                list.append(T.t("(no messages)"), null);
             }
             list.setSelectedIndex(newSel, true);
         } catch (Throwable t) {
@@ -480,7 +480,7 @@ public final class CompanionMidlet extends MIDlet
                 rows.addElement(new Inbox.Row(false, n.app, n, Inbox.chatLabel(n), false));
                 list.append(Inbox.chatLabel(n), null);
             }
-            list.setTicker(new Ticker("List error: " + t));
+            list.setTicker(new Ticker(T.t("List error") + ": " + t));
         }
         return list;
     }
@@ -488,9 +488,9 @@ public final class CompanionMidlet extends MIDlet
     private String mainTitle() {
         if (linkState == Link.CONNECTED) {
             int unread = Inbox.unread(notifs);
-            return unread == 0 ? "Connected" : "Connected (" + unread + ")";
+            return unread == 0 ? T.t("Connected") : T.t("Connected") + " (" + unread + ")";
         }
-        return linkState == Link.OFFLINE ? "Offline" : "Connecting";
+        return linkState == Link.OFFLINE ? T.t("Offline") : T.t("Connecting");
     }
 
     private Image iconFor(String section) {
@@ -545,7 +545,7 @@ public final class CompanionMidlet extends MIDlet
         replyTarget = n;
         replyReturn = shown;
         String t = n.title.length() > 20 ? n.title.substring(0, 20) : n.title;
-        replyBox = new TextBox("To " + t, "", 500, TextField.ANY);
+        replyBox = new TextBox(T.t("To") + " " + t, "", 500, TextField.ANY);
         replyBox.addCommand(cmdSend);
         replyBox.addCommand(cmdCancel);
         replyBox.setCommandListener(this);
@@ -579,8 +579,8 @@ public final class CompanionMidlet extends MIDlet
             beforeCall = (cur == null || cur instanceof Alert) ? mainList : cur;
             hideAfterCall = !isVisible();
         }
-        callForm = new Form(incoming ? "Incoming call" : "In call");
-        String who = name.length() > 0 ? name : (number.length() > 0 ? number : "Unknown number");
+        callForm = new Form(incoming ? T.t("Incoming call") : T.t("In call"));
+        String who = name.length() > 0 ? name : (number.length() > 0 ? number : T.t("Unknown number"));
         callForm.append(new StringItem(null, who));
         if (name.length() > 0 && number.length() > 0) {
             callForm.append(new StringItem(null, "\n" + number));
@@ -590,7 +590,7 @@ public final class CompanionMidlet extends MIDlet
             callForm.addCommand(cmdReject);
             callForm.addCommand(cmdSilence);
         } else {
-            callForm.append(new StringItem(null, "\n(audio on the Android phone)"));
+            callForm.append(new StringItem(null, "\n" + T.t("(audio on the Android phone)")));
             callForm.addCommand(cmdHangUp);
             callForm.addCommand(cmdBack);
         }
@@ -657,6 +657,18 @@ public final class CompanionMidlet extends MIDlet
     // ------------------------------------------------------------------
 
     public void commandAction(Command c, Displayable d) {
+        // Main-list commands exist only on main lists, so recognise them by
+        // the command itself: the list is rebuilt now and then, and a command
+        // from a slightly older copy of the list must still work (reported:
+        // "About" did nothing on the W800i).
+        if (isMainCommand(c)) {
+            if (c == cmdOpen && d != mainList) {
+                showMain(); // the rows of an older list may have changed
+            } else {
+                mainCommand(c);
+            }
+            return;
+        }
         if (d == mainList) {
             mainCommand(c);
         } else if (d == detailForm) {
@@ -677,6 +689,11 @@ public final class CompanionMidlet extends MIDlet
             popupWoke = false;
             showMain();
         }
+    }
+
+    private boolean isMainCommand(Command c) {
+        return c == cmdOpen || c == cmdHide || c == cmdNew || c == cmdAbout || c == cmdReconnect
+                || c == cmdSync || c == cmdChoose || c == cmdExit;
     }
 
     private void mainCommand(Command c) {
@@ -763,7 +780,7 @@ public final class CompanionMidlet extends MIDlet
         if (link.send(fields)) {
             return true;
         }
-        info("Not connected to the phone");
+        info(T.t("Not connected to the phone"));
         return false;
     }
 
@@ -771,45 +788,75 @@ public final class CompanionMidlet extends MIDlet
     // About
     // ------------------------------------------------------------------
 
-    private void showAbout() {
+    /** Heading/text pairs of the About screen (English; translated through T). */
+    private String[] aboutTexts() {
         String version = getAppProperty("MIDlet-Version");
-        AboutView a = new AboutView("W800 Companion",
-                version != null ? "Version " + version : "for the Sony Ericsson W800i");
-        a.heading("Made by");
-        a.text("Joey van der Bie");
-        a.text("Developed with Claude Code (Anthropic).");
-
-        a.heading("What it does");
-        a.text("Shows calls, SMS and WhatsApp messages from your Android phone on this W800i, "
-                + "over Bluetooth. No SIM card is needed in the W800i.");
-        a.text("The \"W800 Companion\" app must run on the Android phone; both phones must be paired.");
-
-        a.heading("Messages");
-        a.text("New messages pop up and vibrate, also when this app is hidden. "
+        boolean connected = link != null && link.isConnected();
+        return new String[] {
+            "", version != null ? T.t("Version") + " " + version : T.t("for the Sony Ericsson W800i"),
+            T.t("Made by"), "Joey van der Bie",
+            "", T.t("Developed with Claude Code (Anthropic)."),
+            T.t("What it does"), T.t("Shows calls, SMS and WhatsApp messages from your Android phone on this W800i, "
+                + "over Bluetooth. No SIM card is needed in the W800i."),
+            "", T.t("The \"W800 Companion\" app must run on the Android phone; both phones must be paired."),
+            T.t("Messages"), T.t("New messages pop up and vibrate, also when this app is hidden. "
                 + "Open a chat to read it; Reply, Mark read or Dismiss from the menu. "
-                + "The middle key replies, the joystick scrolls.");
-        a.text("Menu > New message: write to a WhatsApp chat or send an SMS to any contact. "
-                + "Chats marked (phone) are finished with one tap on the Android phone.");
+                + "The middle key replies, the joystick scrolls."),
+            "", T.t("Menu > New message: write to a WhatsApp chat or send an SMS to any contact. "
+                + "Chats marked (phone) are finished with one tap on the Android phone."),
+            T.t("Calls"), T.t("Incoming calls ring here with name and number: Answer, Reject or Silence. "
+                + "You talk on the Android phone or its headset."),
+            T.t("Tips"), T.t("Use Hide to keep the app running in the background. "
+                + "Select an inbox header to fold it."),
+            T.t("Connection"), (connected ? T.t("Connected to") : T.t("Phone")) + ": "
+                + (settings.name != null ? settings.name : T.t("none chosen")),
+            T.t("License"), T.t("Free software under the GNU GPL v3 or later."),
+            "", T.t("Source") + ": github.com/joeyvanderbie/W800iAndroidCompanionApp",
+        };
+    }
 
-        a.heading("Calls");
-        a.text("Incoming calls ring here with name and number: Answer, Reject or Silence. "
-                + "You talk on the Android phone or its headset.");
+    private void showAbout() {
+        String[] texts = null;
+        try {
+            texts = aboutTexts();
+            AboutView a = new AboutView("W800 Companion", texts[1]);
+            for (int i = 2; i + 1 < texts.length; i += 2) {
+                if (texts[i].length() > 0) {
+                    a.heading(texts[i]);
+                }
+                a.text(texts[i + 1]);
+            }
+            a.addCommand(cmdBack);
+            a.setCommandListener(this);
+            aboutView = a;
+            show(a);
+        } catch (Throwable t) {
+            // Reported: on the W800i "About" did not open. Fall back to a
+            // plain Form with the same text and the error, so it is visible.
+            showAboutForm(texts, t);
+        }
+    }
 
-        a.heading("Tips");
-        a.text("Use Hide to keep the app running in the background. "
-                + "Select an inbox header to fold it.");
-
-        a.heading("Connection");
-        a.text((link != null && link.isConnected() ? "Connected to " : "Phone: ")
-                + (settings.name != null ? settings.name : "none chosen"));
-
-        a.heading("License");
-        a.text("Free software under the GNU GPL v3 or later.");
-        a.text("Source: github.com/joeyvanderbie/W800iAndroidCompanionApp");
-        a.addCommand(cmdBack);
-        a.setCommandListener(this);
-        aboutView = a;
-        show(a);
+    /** Plain fallback About screen (phone theme), also used when drawing fails. */
+    void showAboutForm(String[] texts, Throwable error) {
+        Form f = new Form("W800 Companion");
+        try {
+            if (texts == null) {
+                texts = aboutTexts();
+            }
+            for (int i = 0; i + 1 < texts.length; i += 2) {
+                f.append(new StringItem(texts[i].length() > 0 ? texts[i] : null, texts[i + 1] + "\n"));
+            }
+        } catch (Throwable ignored) {
+            f.append("Joey van der Bie\n");
+        }
+        if (error != null) {
+            f.append(new StringItem(T.t("Error") + ": ", error.toString()));
+        }
+        f.addCommand(cmdBack);
+        f.setCommandListener(this);
+        aboutView = f;
+        show(f);
     }
 
     // ------------------------------------------------------------------

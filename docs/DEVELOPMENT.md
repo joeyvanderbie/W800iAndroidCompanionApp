@@ -65,6 +65,22 @@ has no Bluetooth stack, so the MIDlet's own connection attempts fail with
 
 `docs/images/midlet-screens.png` is made from these screenshots.
 
+## Translations (English, Dutch)
+
+Both apps follow the language of their own phone; anything other than Dutch
+falls back to English.
+
+* **Android:** texts live in `app/src/main/res/values/strings.xml` (English) and
+  `values-nl/strings.xml` (Dutch). Android Lint fails the build when a text has
+  no Dutch translation (`MissingTranslation`). Confirmations sent to the W800i
+  ("Reply sent", ...) come from these files too.
+* **W800i:** texts are written in English as `T.t("...")`; `T.java` holds the
+  Dutch table and picks it when `microedition.locale` starts with `nl`.
+  `TranslationsTest` scans the sources and fails for any `T.t` text without a
+  Dutch translation. Preview in Dutch with
+  `java -Duser.language=nl -Duser.country=NL ...` (MicroEmulator takes the
+  locale from the JVM).
+
 ## Changing the protocol
 
 1. Describe the change in [PROTOCOL.md](PROTOCOL.md). Add new message types;
