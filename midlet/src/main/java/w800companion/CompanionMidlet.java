@@ -339,7 +339,13 @@ public final class CompanionMidlet extends MIDlet
         } else {
             popup.setFireCommand(cmdPopupOpen);
         }
+        // Same options as the message screen (Reply, Back/Close, Mark read,
+        // Dismiss), plus Open to see the whole chat.
         popup.addCommand(cmdPopupClose);
+        if (n.canMarkRead()) {
+            popup.addCommand(cmdRead);
+        }
+        popup.addCommand(cmdDismiss);
         popup.addCommand(cmdPopupOpen);
         popup.setCommandListener(this);
         show(popup);
@@ -364,6 +370,14 @@ public final class CompanionMidlet extends MIDlet
             finishPopup();
         } else if (c == cmdPopupReply) {
             showReply(n);
+        } else if (c == cmdRead) {
+            if (send(new String[] {"READ", n.id})) {
+                finishPopup(); // back to the list, or to the background if the message woke us
+            }
+        } else if (c == cmdDismiss) {
+            if (send(new String[] {"DISMISS", n.id})) {
+                finishPopup();
+            }
         } else if (c == cmdPopupOpen) {
             popupWoke = false;
             popup = null;

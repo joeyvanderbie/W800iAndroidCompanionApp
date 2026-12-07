@@ -133,7 +133,7 @@ Choosing *Exit* stops the app and the connection.
 | **Reject** | Rejects the call. |
 | **Silence** | Mutes the Android phone's ringer for this call and stops the W800i ringing. |
 | **Hang up** (during a call) | Ends the call. |
-| New-message pop-up → **Reply** / **Open** / **Close** | Reply right away, open the chat, or close the pop-up. If the message woke the app from the background, it goes back to the background afterwards. |
+| New-message pop-up → **Reply** / **Mark read** / **Dismiss** / **Open** / **Close** | The same options as the message screen, plus Open for the whole chat. If the message woke the app from the background, it goes back to the background afterwards. |
 | Message → **Reply** | Type with T9, **Send**; sent through WhatsApp/SMS's own reply action. The chat is then marked as read on the Android phone. |
 | Message → **Mark read** / **Dismiss** | Marks the chat read / removes the notification on the Android phone. |
 | List → **Refresh list** | Re-sends all current notifications. |

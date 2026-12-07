@@ -12,8 +12,8 @@ android {
         // Android 12+: the new Bluetooth runtime permissions exist on every supported version.
         minSdk = 31
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.3.1"
+        versionCode = 12
+        versionName = "1.4.0"
     }
 
     buildTypes {
