@@ -50,6 +50,8 @@ public final class CompanionMidlet extends MIDlet
      * after the call screen closed). null = hidden / running in background.
      */
     private Displayable shown;
+    /** Last real screen (never null): shown again when the app returns from the background. */
+    private Displayable lastScreen;
     private long lastScreenChange;
     private final Timer timer = new Timer();
 
@@ -100,7 +102,11 @@ public final class CompanionMidlet extends MIDlet
 
     protected void startApp() {
         if (started) {
-            return; // resumed: the phone restores the current screen
+            // Back from the background (after "Hide", or after the phone paused
+            // us). "Hide" set the current screen to null, so the phone has
+            // nothing to show by itself: put the last screen back.
+            show(lastScreen != null ? lastScreen : mainList);
+            return;
         }
         started = true;
         display = Display.getDisplay(this);
@@ -490,17 +496,22 @@ public final class CompanionMidlet extends MIDlet
     private void showPicker() {
         DevicePicker picker = new DevicePicker(display, this);
         shown = picker.screen();
+        lastScreen = shown;
         picker.show();
     }
 
     private void show(Displayable d) {
         shown = d;
+        if (d != null) {
+            lastScreen = d;
+        }
         lastScreenChange = System.currentTimeMillis();
         display.setCurrent(d);
     }
 
     private void show(final Alert a, final Displayable next) {
         shown = next;
+        lastScreen = next;
         long wait = lastScreenChange + SETTLE_MS - System.currentTimeMillis();
         if (wait <= 0) {
             display.setCurrent(a, next);
