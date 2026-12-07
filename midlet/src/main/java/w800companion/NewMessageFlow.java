@@ -96,7 +96,8 @@ public final class NewMessageFlow implements CommandListener {
         if (contacts == null || !token.equals(searchToken)) {
             return;
         }
-        fillContacts("Contacts: \"" + lastQuery + "\"", Codec.rows(field), "(no matches)");
+        // Only replace the list when the user is still looking at it.
+        showContactList("Contacts: \"" + lastQuery + "\"", Codec.rows(field), "(no matches)", contacts.isShown());
     }
 
     // ------------------------------------------------------------------
@@ -147,35 +148,42 @@ public final class NewMessageFlow implements CommandListener {
     }
 
     private void showContacts() {
-        contacts = new List("SMS: favourites", List.IMPLICIT);
-        contacts.setSelectCommand(cmdSelect);
-        contacts.addCommand(cmdBack);
-        contacts.setCommandListener(this);
         lastQuery = "";
         searchToken = "";
-        fillContacts("SMS: favourites", favourites, "(no favourites - use Search)");
-        host.showScreen(contacts);
+        showContactList("SMS: favourites", favourites, "(no favourites - use Search)", true);
     }
 
-    /** Replaces the rows of the contact list (first row is always Search). */
-    private void fillContacts(String title, Vector rows, String emptyText) {
-        contacts.deleteAll();
-        contactRows = new Vector();
-        contacts.setTitle(title);
-        contacts.append(lastQuery.length() > 0 ? "Search: " + lastQuery : "Search...", host.icon("other"));
-        contactRows.addElement(ROW_SEARCH);
+    /**
+     * Builds a NEW contact list (first row always Search) and optionally
+     * shows it. The existing List is never emptied and refilled: on the W800i
+     * a List changed that way loses its focus and its soft keys stop working
+     * (reported when search results replaced the favourites).
+     */
+    private void showContactList(String title, Vector rows, String emptyText, boolean show) {
+        List list = new List(title, List.IMPLICIT);
+        Vector listRows = new Vector();
+        list.append(lastQuery.length() > 0 ? "Search: " + lastQuery : "Search...", host.icon("other"));
+        listRows.addElement(ROW_SEARCH);
         if (rows.isEmpty()) {
-            contacts.append(emptyText, null);
-            contactRows.addElement(ROW_NONE);
+            list.append(emptyText, null);
+            listRows.addElement(ROW_NONE);
         }
         for (int i = 0; i < rows.size(); i++) {
             String[] r = (String[]) rows.elementAt(i);
             String label = col(r, 1);
-            contacts.append(col(r, 0) + (label.length() > 0 ? " (" + label + ")" : ""), host.icon("sms"));
-            contactRows.addElement(r);
+            list.append(col(r, 0) + (label.length() > 0 ? " (" + label + ")" : ""), host.icon("sms"));
+            listRows.addElement(r);
         }
-        if (contacts.size() > 1) {
-            contacts.setSelectedIndex(1, true);
+        list.setSelectCommand(cmdSelect);
+        list.addCommand(cmdBack);
+        list.setCommandListener(this);
+        if (list.size() > 1 && listRows.elementAt(1) != ROW_NONE) {
+            list.setSelectedIndex(1, true);
+        }
+        contacts = list;
+        contactRows = listRows;
+        if (show) {
+            host.showScreen(list);
         }
     }
 
@@ -190,15 +198,14 @@ public final class NewMessageFlow implements CommandListener {
     private void runSearch(String query) {
         lastQuery = query.trim();
         if (lastQuery.length() == 0) {
-            fillContacts("SMS: favourites", favourites, "(no favourites - use Search)");
-            host.showScreen(contacts);
+            showContactList("SMS: favourites", favourites, "(no favourites - use Search)", true);
             return;
         }
         searchToken = String.valueOf(++searchCounter);
-        fillContacts("Searching...", new Vector(), "(searching...)");
-        host.showScreen(contacts);
-        if (!host.sendLine(new String[] {"FIND", searchToken, lastQuery})) {
-            fillContacts("Contacts", new Vector(), "(not connected)");
+        if (host.sendLine(new String[] {"FIND", searchToken, lastQuery})) {
+            showContactList("Searching...", new Vector(), "(searching...)", true);
+        } else {
+            showContactList("Contacts", new Vector(), "(not connected)", true);
         }
     }
 
