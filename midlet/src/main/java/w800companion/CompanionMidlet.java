@@ -101,6 +101,8 @@ public final class CompanionMidlet extends MIDlet
     private final Command cmdOpen = new Command("Open", Command.OK, 1);
     private final Command cmdHide = new Command("Hide", Command.BACK, 1);
     private final Command cmdNew = new Command("New message", Command.SCREEN, 1);
+    private final Command cmdAbout = new Command("About", Command.SCREEN, 5);
+    private AboutView aboutView;
 
     private final NewMessageFlow newMessage = new NewMessageFlow(this);
     private final Command cmdReconnect = new Command("Reconnect", Command.SCREEN, 2);
@@ -450,6 +452,7 @@ public final class CompanionMidlet extends MIDlet
         list.addCommand(cmdReconnect);
         list.addCommand(cmdNew);
         list.addCommand(cmdSync);
+        list.addCommand(cmdAbout);
         list.addCommand(cmdChoose);
         list.addCommand(cmdExit);
         list.setCommandListener(this);
@@ -664,6 +667,9 @@ public final class CompanionMidlet extends MIDlet
             popupCommand(c);
         } else if (d == callForm) {
             callCommand(c);
+        } else if (d == aboutView) {
+            aboutView = null;
+            showMain();
         } else {
             // A screen we no longer track (should not happen): never leave the
             // user stuck on it.
@@ -692,6 +698,8 @@ public final class CompanionMidlet extends MIDlet
             link.reconnect(false);
         } else if (c == cmdNew) {
             newMessage.start();
+        } else if (c == cmdAbout) {
+            showAbout();
         } else if (c == cmdSync) {
             send(new String[] {"SYNC"});
         } else if (c == cmdChoose) {
@@ -757,6 +765,51 @@ public final class CompanionMidlet extends MIDlet
         }
         info("Not connected to the phone");
         return false;
+    }
+
+    // ------------------------------------------------------------------
+    // About
+    // ------------------------------------------------------------------
+
+    private void showAbout() {
+        String version = getAppProperty("MIDlet-Version");
+        AboutView a = new AboutView("W800 Companion",
+                version != null ? "Version " + version : "for the Sony Ericsson W800i");
+        a.heading("Made by");
+        a.text("Joey van der Bie");
+        a.text("Developed with Claude Code (Anthropic).");
+
+        a.heading("What it does");
+        a.text("Shows calls, SMS and WhatsApp messages from your Android phone on this W800i, "
+                + "over Bluetooth. No SIM card is needed in the W800i.");
+        a.text("The \"W800 Companion\" app must run on the Android phone; both phones must be paired.");
+
+        a.heading("Messages");
+        a.text("New messages pop up and vibrate, also when this app is hidden. "
+                + "Open a chat to read it; Reply, Mark read or Dismiss from the menu. "
+                + "The middle key replies, the joystick scrolls.");
+        a.text("Menu > New message: write to a WhatsApp chat or send an SMS to any contact. "
+                + "Chats marked (phone) are finished with one tap on the Android phone.");
+
+        a.heading("Calls");
+        a.text("Incoming calls ring here with name and number: Answer, Reject or Silence. "
+                + "You talk on the Android phone or its headset.");
+
+        a.heading("Tips");
+        a.text("Use Hide to keep the app running in the background. "
+                + "Select an inbox header to fold it.");
+
+        a.heading("Connection");
+        a.text((link != null && link.isConnected() ? "Connected to " : "Phone: ")
+                + (settings.name != null ? settings.name : "none chosen"));
+
+        a.heading("License");
+        a.text("Free software under the GNU GPL v3 or later.");
+        a.text("Source: github.com/joeyvanderbie/W800iAndroidCompanionApp");
+        a.addCommand(cmdBack);
+        a.setCommandListener(this);
+        aboutView = a;
+        show(a);
     }
 
     // ------------------------------------------------------------------
