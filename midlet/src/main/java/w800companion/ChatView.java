@@ -50,6 +50,12 @@ public final class ChatView extends Canvas {
     private static final int MARGIN = 3;
     private static final int PAD = 3;
     private static final int GAP = 4;
+    /**
+     * Free space on the open side of a bubble (right for others, left for us).
+     * Small on purpose: the colours already tell the two sides apart, so the
+     * text gets as much width as possible.
+     */
+    private static final int INDENT = 8;
 
     private final String title;
     private final String dateLine;
@@ -109,7 +115,7 @@ public final class ChatView extends Canvas {
 
     private void layout(int width) {
         bubbles = new Vector();
-        int maxBubble = width * 17 / 20;
+        int maxBubble = width - 2 * MARGIN - INDENT;
         int y = headerHeight() + GAP;
         boolean prevMe = false;
         String prevSender = null;
