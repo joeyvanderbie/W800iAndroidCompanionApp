@@ -6,6 +6,7 @@ import android.provider.Telephony
 import android.service.notification.StatusBarNotification
 import androidx.core.app.NotificationCompat
 import io.github.w800companion.Prefs
+import io.github.w800companion.R
 import io.github.w800companion.protocol.HandsetText
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -72,8 +73,8 @@ object NotificationExtractor {
             style.messages.last().timestamp.takeIf { it > 0 }?.let { newestAt = it }
             unread = unreadCount(all)
             // All messages Android has; chatField keeps as many recent ones as fit.
-            chat = chatField(all, title, meLabel = me ?: "Me")
-            formatChat(all.takeLast(MAX_MESSAGES), title, style.isGroupConversation, meLabel = me ?: "Me")
+            chat = chatField(all, title, meLabel = me ?: context.getString(R.string.me))
+            formatChat(all.takeLast(MAX_MESSAGES), title, style.isGroupConversation, meLabel = me ?: context.getString(R.string.me))
         } else {
             extras.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras.getCharSequence(Notification.EXTRA_TEXT)
@@ -81,7 +82,7 @@ object NotificationExtractor {
         val text = HandsetText.text(rawText)
         if (chat.isEmpty() && !isCall && !rawText.isNullOrBlank()) {
             // No conversation (e.g. some SMS apps): the full text as one message.
-            chat = chatField(listOf(ChatLine(title, rawText.toString(), fromMe = false)), title, meLabel = "Me")
+            chat = chatField(listOf(ChatLine(title, rawText.toString(), fromMe = false)), title, meLabel = context.getString(R.string.me))
         }
         if (title.isEmpty() && text.isEmpty()) return null
 

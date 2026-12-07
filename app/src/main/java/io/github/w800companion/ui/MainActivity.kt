@@ -48,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -59,6 +60,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.w800companion.Hub
 import io.github.w800companion.LinkState
 import io.github.w800companion.MidletInstaller
+import io.github.w800companion.R
 import io.github.w800companion.link.CompanionService
 import io.github.w800companion.notifications.ForwarderListenerService
 
@@ -131,75 +133,63 @@ private fun MainScreen() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("W800 Companion", style = MaterialTheme.typography.headlineMedium)
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
         Text(
-            "Shows calls, SMS and WhatsApp notifications from this phone on a Sony Ericsson W800i " +
-                "over Bluetooth, and lets you answer calls and reply from its keypad.",
+            stringResource(R.string.intro),
             style = MaterialTheme.typography.bodyMedium,
         )
 
         StatusCard(linkState, lastEvent, canStart = btOk)
 
-        SectionTitle("Setup")
-        StepRow("1. Bluetooth permission", btOk, "Grant") {
+        SectionTitle(stringResource(R.string.section_setup))
+        StepRow(stringResource(R.string.step_bluetooth), btOk, stringResource(R.string.action_grant)) {
             permissionLauncher.launch(bluetoothPermissions)
         }
-        StepRow("2. Show the status notification", notifOk, "Grant") {
+        StepRow(stringResource(R.string.step_notifications), notifOk, stringResource(R.string.action_grant)) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
             }
         }
-        StepRow("3. Phone, contacts and SMS permissions", phoneOk, "Grant") {
+        StepRow(stringResource(R.string.step_phone), phoneOk, stringResource(R.string.action_grant)) {
             permissionLauncher.launch(phonePermissions)
         }
-        StepRow("4. Notification access (WhatsApp, SMS)", accessOk, "Open") {
+        StepRow(stringResource(R.string.step_access), accessOk, stringResource(R.string.action_open)) {
             openNotificationAccess(context)
         }
         if (!accessOk) {
-            Hint(
-                "Android blocks notification access for apps installed outside the Play Store. " +
-                    "If the switch is greyed out: App info → ⋮ menu → \"Allow restricted settings\", " +
-                    "then try again.",
-            )
-            OutlinedButton(onClick = { openAppInfo(context) }) { Text("Open app info") }
+            Hint(stringResource(R.string.hint_restricted))
+            OutlinedButton(onClick = { openAppInfo(context) }) { Text(stringResource(R.string.open_app_info)) }
         }
-        StepRow("5. Run in the background (battery)", batteryOk, "Allow") {
+        StepRow(stringResource(R.string.step_battery), batteryOk, stringResource(R.string.action_allow)) {
             requestBatteryExemption(context)
         }
-        StepRow("6. Pair the W800i with this phone", null, "Bluetooth") {
+        StepRow(stringResource(R.string.step_pair), null, stringResource(R.string.action_bluetooth)) {
             context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Can't find this phone on the W800i? Make it visible for 2 minutes, then use Search " +
-                    "in the W800i app.",
+                stringResource(R.string.hint_visible),
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.bodySmall,
             )
-            OutlinedButton(onClick = { makeDiscoverable(context) }, enabled = btOk) { Text("Make visible") }
+            OutlinedButton(onClick = { makeDiscoverable(context) }, enabled = btOk) { Text(stringResource(R.string.make_visible)) }
         }
-        Hint(
-            "Or choose Enter address in the W800i app's phone list. This phone's Bluetooth address is " +
-                "under Settings → About phone (Bluetooth address).",
-        )
-        StepRow("7. Install the app on the W800i", null, "Send") {
+        Hint(stringResource(R.string.hint_address))
+        val notBundled = stringResource(R.string.midlet_not_bundled)
+        StepRow(stringResource(R.string.step_install), null, stringResource(R.string.action_send)) {
             if (MidletInstaller.isBundled(context)) {
                 MidletInstaller.share(context)
             } else {
-                Toast.makeText(context, "MIDlet not bundled in this build", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, notBundled, Toast.LENGTH_LONG).show()
             }
         }
-        Hint(
-            "Choose \"Bluetooth\" and then the W800i. On the W800i accept the file and choose Install. " +
-                "Start \"W800 Companion\" (Menu → Organiser → Applications), pick this phone, and allow " +
-                "Bluetooth access when asked.",
-        )
+        Hint(stringResource(R.string.hint_install))
 
-        SectionTitle("Forward")
+        SectionTitle(stringResource(R.string.section_forward))
         Options()
 
-        SectionTitle("Test")
-        OutlinedButton(onClick = { Hub.sendTestNotification() }) { Text("Send test message to the W800i") }
+        SectionTitle(stringResource(R.string.section_test))
+        OutlinedButton(onClick = { Hub.sendTestNotification() }) { Text(stringResource(R.string.send_test)) }
 
         Spacer(Modifier.height(8.dp))
         AboutSection()
@@ -212,23 +202,23 @@ private fun StatusCard(state: LinkState, lastEvent: String, canStart: Boolean) {
     val running = state != LinkState.Stopped
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Status", style = MaterialTheme.typography.titleMedium)
-            Text(state.describe(), fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.status), style = MaterialTheme.typography.titleMedium)
+            Text(state.describe(context), fontWeight = FontWeight.Bold)
             if (state is LinkState.Connected && state.handset != null) {
-                Text("Handset: ${state.handset}", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.handset, state.handset), style = MaterialTheme.typography.bodySmall)
             }
             if (lastEvent.isNotEmpty()) {
                 Text(lastEvent, style = MaterialTheme.typography.bodySmall)
             }
             Row {
                 if (running) {
-                    Button(onClick = { CompanionService.stop(context) }) { Text("Stop") }
+                    Button(onClick = { CompanionService.stop(context) }) { Text(stringResource(R.string.stop)) }
                 } else {
-                    Button(onClick = { CompanionService.start(context) }, enabled = canStart) { Text("Start") }
+                    Button(onClick = { CompanionService.start(context) }, enabled = canStart) { Text(stringResource(R.string.start)) }
                 }
             }
             if (!canStart && !running) {
-                Text("Grant the Bluetooth permission first.", style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.grant_bluetooth_first), style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -243,15 +233,15 @@ private fun Options() {
     var secure by remember { mutableStateOf(prefs.secureLink) }
     var boot by remember { mutableStateOf(prefs.startOnBoot) }
 
-    ToggleRow("WhatsApp messages", whatsApp) { whatsApp = it; prefs.forwardWhatsApp = it }
-    ToggleRow("SMS messages", sms) { sms = it; prefs.forwardSms = it }
-    ToggleRow("Phone calls", calls) { calls = it; prefs.forwardCalls = it }
-    ToggleRow("Start when the phone boots", boot) { boot = it; prefs.startOnBoot = it }
-    ToggleRow("Secure Bluetooth link (restart service after changing)", secure) {
+    ToggleRow(stringResource(R.string.opt_whatsapp), whatsApp) { whatsApp = it; prefs.forwardWhatsApp = it }
+    ToggleRow(stringResource(R.string.opt_sms), sms) { sms = it; prefs.forwardSms = it }
+    ToggleRow(stringResource(R.string.opt_calls), calls) { calls = it; prefs.forwardCalls = it }
+    ToggleRow(stringResource(R.string.opt_boot), boot) { boot = it; prefs.startOnBoot = it }
+    ToggleRow(stringResource(R.string.opt_secure), secure) {
         secure = it
         prefs.secureLink = it
     }
-    Hint("Only turn off \"Secure Bluetooth link\" if the W800i cannot connect while it is paired.")
+    Hint(stringResource(R.string.hint_secure))
 }
 
 @Composable
@@ -298,7 +288,7 @@ private fun makeDiscoverable(context: Context) {
     try {
         context.startActivity(intent)
     } catch (e: Exception) {
-        Toast.makeText(context, "Could not make the phone visible: ${e.message}", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, context.getString(R.string.could_not_make_visible, e.message.orEmpty()), Toast.LENGTH_LONG).show()
     }
 }
 

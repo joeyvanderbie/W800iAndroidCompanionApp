@@ -14,6 +14,7 @@ import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.w800companion.R
 import io.github.w800companion.protocol.CallState
 
 /**
@@ -133,39 +134,39 @@ class CallController(
 
     @SuppressLint("MissingPermission")
     fun answer(): String {
-        if (current.state != CallState.RINGING) return "No incoming call"
-        if (!has(Manifest.permission.ANSWER_PHONE_CALLS)) return "Answering not allowed (permission)"
+        if (current.state != CallState.RINGING) return text(R.string.no_incoming_call)
+        if (!has(Manifest.permission.ANSWER_PHONE_CALLS)) return text(R.string.answer_not_allowed_permission)
         return try {
             @Suppress("DEPRECATION")
             telecom.acceptRingingCall()
-            "Answered on the phone"
+            text(R.string.answered)
         } catch (e: SecurityException) {
-            "Answering not allowed"
+            text(R.string.answer_not_allowed)
         }
     }
 
     @SuppressLint("MissingPermission")
     fun reject(): String {
-        if (current.state == CallState.IDLE) return "No call"
-        if (!has(Manifest.permission.ANSWER_PHONE_CALLS)) return "Ending calls not allowed (permission)"
+        if (current.state == CallState.IDLE) return text(R.string.no_call)
+        if (!has(Manifest.permission.ANSWER_PHONE_CALLS)) return text(R.string.end_not_allowed_permission)
         return try {
             @Suppress("DEPRECATION")
-            if (telecom.endCall()) "Call ended" else "Could not end the call"
+            if (telecom.endCall()) text(R.string.call_ended) else text(R.string.call_not_ended)
         } catch (e: SecurityException) {
-            "Ending calls not allowed"
+            text(R.string.end_not_allowed)
         }
     }
 
     @Synchronized
     fun silence(): String {
-        if (current.state != CallState.RINGING) return "No incoming call"
+        if (current.state != CallState.RINGING) return text(R.string.no_incoming_call)
         return try {
             audio.adjustStreamVolume(AudioManager.STREAM_RING, AudioManager.ADJUST_MUTE, 0)
             ringerMuted = true
-            "Ringer muted"
+            text(R.string.ringer_muted)
         } catch (e: SecurityException) {
             // Can happen when muting would change Do Not Disturb.
-            "Could not mute the ringer"
+            text(R.string.ringer_not_muted)
         }
     }
 
@@ -189,6 +190,8 @@ class CallController(
             ""
         }
     }
+
+    private fun text(id: Int) = context.getString(id)
 
     private fun has(permission: String) =
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

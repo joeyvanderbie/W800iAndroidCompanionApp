@@ -1,5 +1,7 @@
 package io.github.w800companion
 
+import android.content.Context
+
 /** State of the Bluetooth link, shown in the UI and the service notification. */
 sealed interface LinkState {
     data object Stopped : LinkState
@@ -9,12 +11,12 @@ sealed interface LinkState {
     data class Connected(val deviceName: String, val handset: String?) : LinkState
     data class Error(val message: String) : LinkState
 
-    fun describe(): String = when (this) {
-        Stopped -> "Stopped"
-        NoPermission -> "Bluetooth permission missing"
-        BluetoothOff -> "Bluetooth is off"
-        Listening -> "Waiting for the W800i to connect"
-        is Connected -> "Connected to $deviceName"
-        is Error -> "Error: $message"
+    fun describe(context: Context): String = when (this) {
+        Stopped -> context.getString(R.string.state_stopped)
+        NoPermission -> context.getString(R.string.state_no_permission)
+        BluetoothOff -> context.getString(R.string.state_bluetooth_off)
+        Listening -> context.getString(R.string.state_listening)
+        is Connected -> context.getString(R.string.state_connected, deviceName)
+        is Error -> context.getString(R.string.state_error, message)
     }
 }

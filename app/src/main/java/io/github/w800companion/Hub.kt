@@ -91,6 +91,8 @@ object Hub {
         _lastEvent.value = SimpleDateFormat("HH:mm:ss", Locale.getDefault()).format(Date()) + "  " + text
     }
 
+    private fun s(id: Int, vararg args: Any): String = appContext.getString(id, *args)
+
     private fun send(line: String) {
         link?.send(line)
     }
@@ -150,7 +152,7 @@ object Hub {
         result.evicted.forEach { send(Messages.remove(it.id)) }
         if (!result.changed) return // re-posted without visible change: nothing to send
         val buzz = alert && !n.lastFromMe && alertPolicy.shouldAlert(n.key, n.newestMessageAt, System.currentTimeMillis())
-        if (buzz) event("New message from ${n.title} → W800i alerted")
+        if (buzz) event(s(R.string.ev_alerted, n.title))
         send(notifMessage(result.entry, buzz))
     }
 
@@ -171,16 +173,16 @@ object Hub {
 
     fun onMissedCall(info: CallController.CallInfo) {
         if (!prefs.forwardCalls) return
-        val who = info.name.ifEmpty { info.number.ifEmpty { "Unknown number" } }
+        val who = info.name.ifEmpty { info.number.ifEmpty { s(R.string.unknown_number) } }
         val detail = if (info.name.isNotEmpty() && info.number.isNotEmpty()) "$who\n${info.number}" else who
-        addSynthetic(app = "CALL", title = "Missed call", text = detail)
-        event("Missed call from $who")
+        addSynthetic(app = "CALL", title = s(R.string.missed_call), text = detail)
+        event(s(R.string.ev_missed_call, who))
     }
 
     /** Sends a test message to the handset; replying to it is answered locally. */
     fun sendTestNotification() {
-        addSynthetic(app = "TEST", title = "W800 Companion", text = "Test message. Reply to check the return path!", replyable = true)
-        event(if (link?.isConnected == true) "Test message sent" else "Test message queued (W800i not connected)")
+        addSynthetic(app = "TEST", title = s(R.string.test_title), text = s(R.string.test_text), replyable = true)
+        event(s(if (link?.isConnected == true) R.string.ev_test_sent else R.string.ev_test_queued))
     }
 
     private fun addSynthetic(app: String, title: String, text: String, replyable: Boolean = false) {
@@ -222,14 +224,14 @@ object Hub {
             is HandsetCommand.Hello -> {
                 val state = _linkState.value
                 if (state is LinkState.Connected) _linkState.value = state.copy(handset = cmd.handsetName)
-                event("W800i says hello (${cmd.handsetName})")
+                event(s(R.string.ev_hello, cmd.handsetName))
             }
             is HandsetCommand.Ping -> send(Messages.pong(cmd.token))
             HandsetCommand.Pong -> Unit
             HandsetCommand.Sync -> sendFullSync()
-            HandsetCommand.Answer -> callCommand("Answer") { it.answer() }
-            HandsetCommand.Reject -> callCommand("Reject") { it.reject() }
-            HandsetCommand.Silence -> callCommand("Silence") { it.silence() }
+            HandsetCommand.Answer -> callCommand(s(R.string.cmd_answer)) { it.answer() }
+            HandsetCommand.Reject -> callCommand(s(R.string.cmd_reject)) { it.reject() }
+            HandsetCommand.Silence -> callCommand(s(R.string.cmd_silence)) { it.silence() }
             is HandsetCommand.Reply -> status(reply(cmd.id, cmd.text))
             is HandsetCommand.Read -> status(markRead(cmd.id))
             is HandsetCommand.Dismiss -> status(dismiss(cmd.id))
@@ -237,7 +239,7 @@ object Hub {
             is HandsetCommand.SendChat -> status(sendToChat(cmd.chatId, cmd.text))
             is HandsetCommand.SendSms -> {
                 val result = SmsSender.send(appContext, cmd.number, cmd.text)
-                event("New SMS from W800i to ${cmd.number}: $result")
+                event(s(R.string.ev_sms, cmd.number, result))
                 status(result)
             }
             is HandsetCommand.Unknown -> Log.d(TAG, "Ignoring unknown message: ${cmd.line}")
@@ -250,22 +252,22 @@ object Hub {
 
     private inline fun callCommand(name: String, action: (CallController) -> String) {
         val c = calls
-        val result = c?.let(action) ?: "Calls not available"
-        event("$name from W800i: $result")
+        val result = c?.let(action) ?: s(R.string.calls_not_available)
+        event(s(R.string.ev_call_command, name, result))
         status(result)
     }
 
     private fun reply(id: Int, text: String): String {
-        val entry = store.byId(id) ?: return "Message no longer exists"
+        val entry = store.byId(id) ?: return s(R.string.message_gone)
         if (entry.n.localReply) {
-            event("Test reply from W800i: $text")
-            return "Test reply received"
+            event(s(R.string.ev_test_reply, text))
+            return s(R.string.test_reply_received)
         }
-        val action = entry.n.replyAction ?: return "This message cannot be answered"
-        if (!sendViaAction(action, text)) return "Reply failed"
-        event("Reply sent to ${entry.n.title}")
+        val action = entry.n.replyAction ?: return s(R.string.cannot_reply)
+        if (!sendViaAction(action, text)) return s(R.string.reply_failed)
+        event(s(R.string.ev_reply_sent, entry.n.title))
         markReadAfterReply(entry)
-        return "Reply sent"
+        return s(R.string.reply_sent)
     }
 
     /**
@@ -273,17 +275,17 @@ object Hub {
      * link is live, otherwise the phone offers to open WhatsApp (tap + Send).
      */
     private fun sendToChat(chatId: Int, text: String): String {
-        val chat = chatDirectory.byId(chatId) ?: return "Chat no longer available"
+        val chat = chatDirectory.byId(chatId) ?: return s(R.string.chat_gone)
         val action = chatDirectory.action(chat)
         if (action != null) {
             if (sendViaAction(action, text)) {
-                event("New message from W800i to ${chat.title}")
-                return "Message sent"
+                event(s(R.string.ev_new_message, chat.title))
+                return s(R.string.message_sent)
             }
             chatDirectory.forgetAction(chat) // the link stopped working
             send(chatsMessage())
         }
-        event("New message to ${chat.title}: waiting for a tap on the phone")
+        event(s(R.string.ev_waiting_tap, chat.title))
         return WhatsAppOpener.offer(appContext, chat, text)
     }
 
@@ -319,25 +321,25 @@ object Hub {
     }
 
     private fun markRead(id: Int): String {
-        val entry = store.byId(id) ?: return "Message no longer exists"
+        val entry = store.byId(id) ?: return s(R.string.message_gone)
         if (NotificationStore.isSynthetic(entry.n.key)) return removeSynthetic(entry)
-        val action = entry.n.readAction ?: return "Cannot mark as read"
+        val action = entry.n.readAction ?: return s(R.string.cannot_mark_read)
         return try {
             action.actionIntent.send()
-            "Marked as read"
+            s(R.string.marked_read)
         } catch (e: Exception) {
-            Log.w(TAG, "Mark as read failed", e)
-            "Mark as read failed"
+            Log.w(TAG, s(R.string.mark_read_failed), e)
+            s(R.string.mark_read_failed)
         }
     }
 
     private fun dismiss(id: Int): String? {
-        val entry = store.byId(id) ?: return "Message no longer exists"
+        val entry = store.byId(id) ?: return s(R.string.message_gone)
         if (NotificationStore.isSynthetic(entry.n.key)) {
             removeSynthetic(entry)
             return null
         }
-        val l = listener ?: return "Notification access is off"
+        val l = listener ?: return s(R.string.access_off)
         l.cancelNotification(entry.n.key) // onNotificationRemoved sends REMOVE
         return null
     }
@@ -345,6 +347,6 @@ object Hub {
     private fun removeSynthetic(entry: NotificationStore.Entry): String {
         store.remove(entry.n.key)
         send(Messages.remove(entry.id))
-        return "Removed"
+        return s(R.string.removed)
     }
 }

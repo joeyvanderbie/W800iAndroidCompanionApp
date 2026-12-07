@@ -53,7 +53,7 @@ class CompanionService : Service() {
         } catch (e: Exception) {
             // Missing Bluetooth permission, or not allowed to start from the background.
             Log.e(TAG, "Cannot start foreground service", e)
-            Hub.event("Could not start: ${e.message}")
+            Hub.event(getString(R.string.could_not_start, e.message.orEmpty()))
             stopSelf()
             return START_NOT_STICKY
         }
@@ -142,9 +142,9 @@ class CompanionService : Service() {
         return NotificationCompat.Builder(this, CompanionApp.CHANNEL_LINK)
             .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
             .setContentTitle(getString(R.string.app_name))
-            .setContentText(state.describe())
+            .setContentText(state.describe(this))
             .setContentIntent(open)
-            .addAction(0, "Stop", stop)
+            .addAction(0, getString(R.string.stop), stop)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)

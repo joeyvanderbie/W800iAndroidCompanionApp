@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.util.Log
 import io.github.w800companion.LinkState
+import io.github.w800companion.R
 import io.github.w800companion.protocol.Wire
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,7 +79,7 @@ class BluetoothLink(
         while (currentCoroutineContext().isActive) {
             val a = adapter
             if (a == null) {
-                onState(LinkState.Error("This phone has no Bluetooth"))
+                onState(LinkState.Error(context.getString(R.string.error_no_bluetooth)))
                 return
             }
             if (!hasPermission()) {
@@ -99,7 +100,7 @@ class BluetoothLink(
                 }
             } catch (e: IOException) {
                 Log.w(TAG, "listen failed", e)
-                onState(LinkState.Error("Could not open Bluetooth service"))
+                onState(LinkState.Error(context.getString(R.string.error_bluetooth_service)))
                 delay(5_000)
                 continue
             }

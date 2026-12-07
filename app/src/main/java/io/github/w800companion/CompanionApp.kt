@@ -18,10 +18,10 @@ class CompanionApp : Application() {
         }
         val send = NotificationChannel(
             CHANNEL_SEND,
-            "Messages to finish",
+            getString(R.string.channel_send),
             NotificationManager.IMPORTANCE_HIGH,
         ).apply {
-            description = "WhatsApp messages typed on the W800i that need a tap on the phone"
+            description = getString(R.string.channel_send_description)
         }
         getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(channel, send))
     }

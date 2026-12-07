@@ -5,12 +5,13 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.telephony.SmsManager
 import android.util.Log
+import io.github.w800companion.R
 
 /** Sends a new SMS from the Android phone's own number. */
 object SmsSender {
     fun send(context: Context, number: String, text: String): String {
         if (context.checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-            return "SMS not allowed (permission)"
+            return context.getString(R.string.sms_not_allowed)
         }
         return try {
             val sms = context.getSystemService(SmsManager::class.java)
@@ -20,10 +21,10 @@ object SmsSender {
             } else {
                 sms.sendTextMessage(number, null, text, null, null)
             }
-            "SMS sent"
+            context.getString(R.string.sms_sent)
         } catch (e: Exception) {
             Log.w("SmsSender", "Sending SMS failed", e)
-            "SMS failed"
+            context.getString(R.string.sms_failed)
         }
     }
 }

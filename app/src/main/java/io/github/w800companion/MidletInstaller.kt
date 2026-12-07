@@ -47,7 +47,7 @@ object MidletInstaller {
             .putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         context.startActivity(
-            Intent.createChooser(send, "Send MIDlet to the W800i").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent.createChooser(send, context.getString(R.string.send_midlet_title)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
 }

@@ -10,6 +10,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.core.net.toUri
 import io.github.w800companion.CompanionApp
+import io.github.w800companion.R
 import io.github.w800companion.contacts.ContactFinder
 
 /**
@@ -29,7 +30,7 @@ object WhatsAppOpener {
 
     fun offer(context: Context, chat: ChatDirectory.Chat, text: String): String {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            return "Allow notifications for W800 Companion on the phone"
+            return context.getString(R.string.allow_notifications)
         }
         val pkg = if (chat.app == "WAB") NotificationExtractor.WHATSAPP_BUSINESS else NotificationExtractor.WHATSAPP
         val number = if (chat.isGroup) null else ContactFinder.whatsAppNumber(context, chat.title)
@@ -40,10 +41,14 @@ object WhatsAppOpener {
             context, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val how = if (number != null) "Tap, then press Send in WhatsApp." else "Tap, choose \"${chat.title}\", then press Send."
+        val how = if (number != null) {
+            context.getString(R.string.how_tap_send)
+        } else {
+            context.getString(R.string.how_tap_choose, chat.title)
+        }
         val notification = Notification.Builder(context, CompanionApp.CHANNEL_SEND)
             .setSmallIcon(android.R.drawable.stat_notify_chat)
-            .setContentTitle("Send to ${chat.title} (from W800i)")
+            .setContentTitle(context.getString(R.string.send_to_title, chat.title))
             .setContentText(text)
             .setStyle(Notification.BigTextStyle().bigText("$text\n\n$how"))
             .setContentIntent(tap)
@@ -52,10 +57,10 @@ object WhatsAppOpener {
             .build()
         return try {
             context.getSystemService(android.app.NotificationManager::class.java).notify(id, notification)
-            if (number != null) "Tap the notification on your phone, then Send" else "On your phone: tap the notification, choose the chat"
+            context.getString(if (number != null) R.string.tap_then_send else R.string.tap_choose_chat)
         } catch (e: Exception) {
             Log.w(TAG, "Could not post notification", e)
-            "Could not open WhatsApp on the phone"
+            context.getString(R.string.could_not_open_whatsapp)
         }
     }
 
