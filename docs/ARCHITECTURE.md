@@ -26,6 +26,8 @@ CallController ──────►   Hub  ◄──── HandsetCommand.parse
 | `ForwarderListenerService` | `NotificationListenerService`; passes everything to `Hub`. |
 | `NotificationExtractor` | Filters WhatsApp / WhatsApp Business / SMS, flattens `MessagingStyle` chats, finds the reply and mark-as-read actions. |
 | `NotificationStore` | Maps Android notification keys to short numeric ids for the wire; detects real content changes so re-posts don't buzz. |
+| `RecentChats` | Remembers the newest reply action of up to 20 WhatsApp chats, so the W800i can start a new message to them. |
+| `ContactFinder` / `SmsSender` | Favourite contacts and contact search for new SMS messages; sending SMS through `SmsManager`. |
 | `CallController` | Call state from `PHONE_STATE`, caller name from contacts, answer/end through `TelecomManager`, silence by muting the ring stream. |
 | `Hub` | Singleton that connects the above. Android creates the listener service and the foreground service independently, so they meet here. |
 | `HandsetText` | Simplifies text for the W800i font (emoji → `*`, smart quotes → ASCII, length limits). |
@@ -38,6 +40,7 @@ CallController ──────►   Hub  ◄──── HandsetCommand.parse
 | `CompanionMidlet` | All screens (high-level LCDUI: `List`, `Form`, `TextBox`, `Alert`), call ringing (vibrate, backlight, tone). |
 | `ChatView` | A chat drawn on a `Canvas` with a white background, so it is readable with any phone theme: other people in grey bubbles on the left, own messages in green bubbles on the right, sender names in bold, word wrap, joystick scrolling. Used for the chat screen and the new-message pop-up. |
 | `ChatLines` | Parses the NOTIF `chat` field (messages with sender and direction), with a fallback to the plain text. UI-free, unit tested. |
+| `NewMessageFlow` | The "New message" screens: recent chats, SMS contacts (favourites first, search replaces them), number entry, compose. |
 | `Inbox` | Groups the notifications into the main list: missed calls on top (only when there are any), then one foldable section per app with its unread count, one row per chat. UI-free, unit tested. |
 | `Link` | Finds the service by UUID (SDP), connects, reads lines, writes from a queue, watchdog, reconnect with back-off. Caches the `btspp://` URL. |
 | `DevicePicker` | Lists paired devices, inquiry fallback. |
@@ -106,6 +109,7 @@ conversation happens on the Android phone or a headset connected to it.
 
 ## Possible extensions
 
+* Mark recent chats from the phone's own contacts as "pinned", so they stay in the list.
 * Dial a number from the W800i keypad (`DIAL` message → `TelecomManager.placeCall`).
 * Media controls (the W800i's Walkman keys are not available to Java apps, but
   the soft keys are).

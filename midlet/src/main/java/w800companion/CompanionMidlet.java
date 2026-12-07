@@ -36,7 +36,7 @@ import javax.microedition.midlet.MIDlet;
  * UI thread with {@link Display#callSerially(Runnable)}.</p>
  */
 public final class CompanionMidlet extends MIDlet
-        implements CommandListener, Link.Listener, DevicePicker.Callback {
+        implements CommandListener, Link.Listener, DevicePicker.Callback, NewMessageFlow.Host {
 
     private static final int MAX_NOTIFS = 30;
 
@@ -100,6 +100,9 @@ public final class CompanionMidlet extends MIDlet
     // Main list
     private final Command cmdOpen = new Command("Open", Command.OK, 1);
     private final Command cmdHide = new Command("Hide", Command.BACK, 1);
+    private final Command cmdNew = new Command("New message", Command.SCREEN, 1);
+
+    private final NewMessageFlow newMessage = new NewMessageFlow(this);
     private final Command cmdReconnect = new Command("Reconnect", Command.SCREEN, 2);
     private final Command cmdSync = new Command("Refresh list", Command.SCREEN, 3);
     private final Command cmdChoose = new Command("Choose phone", Command.SCREEN, 4);
@@ -252,6 +255,12 @@ public final class CompanionMidlet extends MIDlet
             onRemove(Codec.field(f, 1));
         } else if ("CALL".equals(type)) {
             onCall(Codec.field(f, 1), Codec.field(f, 2), Codec.field(f, 3));
+        } else if ("FAVS".equals(type)) {
+            newMessage.setFavourites(Codec.field(f, 1));
+        } else if ("CHATS".equals(type)) {
+            newMessage.setChats(Codec.field(f, 1));
+        } else if ("FOUND".equals(type)) {
+            newMessage.found(Codec.field(f, 1), Codec.field(f, 2));
         } else if ("STATUS".equals(type)) {
             info(Codec.field(f, 1));
         }
@@ -439,6 +448,7 @@ public final class CompanionMidlet extends MIDlet
         list.setSelectCommand(cmdOpen);
         list.addCommand(cmdHide);
         list.addCommand(cmdReconnect);
+        list.addCommand(cmdNew);
         list.addCommand(cmdSync);
         list.addCommand(cmdChoose);
         list.addCommand(cmdExit);
@@ -680,6 +690,8 @@ public final class CompanionMidlet extends MIDlet
         } else if (c == cmdReconnect) {
             link.start();
             link.reconnect(false);
+        } else if (c == cmdNew) {
+            newMessage.start();
         } else if (c == cmdSync) {
             send(new String[] {"SYNC"});
         } else if (c == cmdChoose) {
@@ -745,6 +757,35 @@ public final class CompanionMidlet extends MIDlet
         }
         info("Not connected to the phone");
         return false;
+    }
+
+    // ------------------------------------------------------------------
+    // NewMessageFlow.Host
+    // ------------------------------------------------------------------
+
+    public void showScreen(Displayable d) {
+        show(d);
+    }
+
+    public boolean sendLine(String[] fields) {
+        return send(fields);
+    }
+
+    public void closeFlow() {
+        showMain();
+    }
+
+    public Image icon(String name) {
+        if ("wa".equals(name)) {
+            return iconWhatsApp;
+        }
+        if ("sms".equals(name)) {
+            return iconSms;
+        }
+        if ("open".equals(name)) {
+            return iconOpen;
+        }
+        return iconOther;
     }
 
     private void showPicker() {

@@ -34,6 +34,9 @@ The project has two parts that talk over Bluetooth:
 * **SMS** – from the default SMS app (e.g. Google Messages), with reply.
 * **Readable chats** on the W800i: white background whatever the phone's theme,
   the other person's messages on the left, yours on the right, names in bold.
+* **New messages** from the W800i: to recent WhatsApp chats (people and groups
+  that messaged you since the app started) and **SMS** to any contact, with
+  your favourite contacts listed first.
 * An **inbox per app** on the W800i: *Missed calls*, *WhatsApp*, *SMS* headers
   with unread counts, one line per chat with a small app icon; select a header
   to fold it.
@@ -50,8 +53,9 @@ The project has two parts that talk over Bluetooth:
   as a Bluetooth headset for another phone. The W800i is a remote control and
   caller-ID display for calls. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#why-no-call-audio).
 * Replying works through the notification's own **inline reply** – the same
-  mechanism smartwatches use. You can answer chats that have a notification,
-  but you cannot start a new chat or scroll back through a chat's history.
+  mechanism smartwatches use. New WhatsApp messages can therefore only go to
+  chats that messaged you since the app started; SMS works for any contact.
+  Scrolling back through a chat's history is not possible.
 * Bluetooth range: roughly 10 m between the two phones.
 * Emoji and other symbols the W800i font cannot draw are shown as `*`.
 

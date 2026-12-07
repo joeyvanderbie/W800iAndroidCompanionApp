@@ -87,6 +87,7 @@ private val phonePermissions = arrayOf(
     Manifest.permission.READ_CALL_LOG,
     Manifest.permission.ANSWER_PHONE_CALLS,
     Manifest.permission.READ_CONTACTS,
+    Manifest.permission.SEND_SMS,
 )
 
 private fun Context.granted(vararg permissions: String) = permissions.all {
@@ -148,7 +149,7 @@ private fun MainScreen() {
                 permissionLauncher.launch(arrayOf(Manifest.permission.POST_NOTIFICATIONS))
             }
         }
-        StepRow("3. Phone permissions (caller ID, answer/reject)", phoneOk, "Grant") {
+        StepRow("3. Phone, contacts and SMS permissions", phoneOk, "Grant") {
             permissionLauncher.launch(phonePermissions)
         }
         StepRow("4. Notification access (WhatsApp, SMS)", accessOk, "Open") {

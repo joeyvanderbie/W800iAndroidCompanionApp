@@ -108,6 +108,42 @@ public final class Codec {
         return b.length() == 12 ? b.toString() : null;
     }
 
+    /**
+     * Splits a table field (rows separated by LF, columns by TAB), as used by
+     * FAVS, FOUND and CHATS. Returns a Vector of String[]; empty rows are skipped.
+     */
+    public static Vector rows(String field) {
+        Vector out = new Vector();
+        if (field == null || field.length() == 0) {
+            return out;
+        }
+        int start = 0;
+        while (start <= field.length()) {
+            int nl = field.indexOf('\n', start);
+            String line = nl >= 0 ? field.substring(start, nl) : field.substring(start);
+            if (line.length() > 0) {
+                Vector cols = new Vector();
+                int c = 0;
+                while (true) {
+                    int tab = line.indexOf('\t', c);
+                    cols.addElement(tab >= 0 ? line.substring(c, tab) : line.substring(c));
+                    if (tab < 0) {
+                        break;
+                    }
+                    c = tab + 1;
+                }
+                String[] row = new String[cols.size()];
+                cols.copyInto(row);
+                out.addElement(row);
+            }
+            if (nl < 0) {
+                break;
+            }
+            start = nl + 1;
+        }
+        return out;
+    }
+
     /** Returns field {@code i} or "" when the line is too short. */
     public static String field(String[] fields, int i) {
         return i < fields.length ? fields[i] : "";

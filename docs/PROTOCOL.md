@@ -51,6 +51,9 @@ cached URL stops working.
 | `REMOVE` | `id` | Notification `id` is gone (read / dismissed on the phone). |
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
+| `FAVS` | `table` | Favourite contacts (★ in the phone's contacts app) for new SMS messages; rows `name TAB label TAB number`. Sent with every full sync. |
+| `CHATS` | `table` | Recent WhatsApp chats a new message can be sent to, newest first; rows `id TAB app TAB title`. Sent with every full sync and whenever the list changes. |
+| `FOUND` | `token`, `table` | Answer to `FIND`: matching contacts, rows as in `FAVS` (at most 20). |
 
 Field details:
 
@@ -107,6 +110,23 @@ Field details:
 | `REPLY` | `id`, `text` | Send `text` through the notification's inline-reply action. |
 | `READ` | `id` | Trigger the notification's "mark as read" action. |
 | `DISMISS` | `id` | Dismiss the notification on the phone. |
+| `FIND` | `token`, `query` | Search the phone's contacts (name or number); answered with `FOUND` carrying the same token. |
+| `SEND` | `CHAT`, `chatId`, `text` | New WhatsApp message to a recent chat from `CHATS`. |
+| `SEND` | `SMS`, `number`, `text` | New SMS from the phone's own number. |
+
+### Tables
+
+`FAVS`, `FOUND` and `CHATS` carry a small table in one field: rows separated by
+LF (escaped `\n` on the wire), columns by TAB. Tabs and newlines inside values
+are replaced by spaces.
+
+### Why "recent" chats
+
+WhatsApp offers no way for other apps to send messages. A new WhatsApp message
+is sent through the inline-reply action of that chat's last notification, which
+the phone remembers for up to 20 chats that messaged us since the app started
+(also after the notification is gone). Chats that have not messaged us since
+then cannot be offered.
 
 ## Example session
 

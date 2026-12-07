@@ -84,4 +84,13 @@ public class CodecTest {
         assertEquals(null, Codec.normalizeAddress("g1:b2:c3:d4:e5:f6"));
         assertEquals(null, Codec.normalizeAddress(null));
     }
+
+    @Test
+    public void splitsTables() {
+        java.util.Vector rows = Codec.rows("Anna de Vries\tMobile\t+31612345678\n\nPiet\t\t020");
+        assertEquals(2, rows.size());
+        assertArrayEquals(new String[] {"Anna de Vries", "Mobile", "+31612345678"}, (String[]) rows.elementAt(0));
+        assertArrayEquals(new String[] {"Piet", "", "020"}, (String[]) rows.elementAt(1));
+        assertEquals(0, Codec.rows("").size());
+    }
 }

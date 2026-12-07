@@ -13,7 +13,11 @@ import android.service.notification.StatusBarNotification
 import android.util.Log
 import io.github.w800companion.calls.CallController
 import io.github.w800companion.link.BluetoothLink
+import io.github.w800companion.contacts.ContactFinder
 import io.github.w800companion.notifications.AlertPolicy
+import io.github.w800companion.notifications.RecentChats
+import io.github.w800companion.protocol.ChatRow
+import io.github.w800companion.sms.SmsSender
 import io.github.w800companion.notifications.ForwardedNotification
 import io.github.w800companion.notifications.ForwarderListenerService
 import io.github.w800companion.notifications.NotificationExtractor
@@ -119,7 +123,19 @@ object Hub {
         store.remove(key)?.let { send(Messages.remove(it.id)) }
     }
 
+    /** Chats a new WhatsApp message can be sent to (see [RecentChats]). */
+    private val recentChats = RecentChats<Notification.Action>()
+
+    private fun rememberChat(n: ForwardedNotification) {
+        val action = n.replyAction ?: return
+        if (n.app != "WA" && n.app != "WAB") return
+        if (recentChats.remember(n.app, n.title, action, n.newestMessageAt)) send(chatsMessage())
+    }
+
+    private fun chatsMessage() = Messages.chats(recentChats.list().map { ChatRow(it.id, it.app, it.title) })
+
     private fun forward(n: ForwardedNotification, alert: Boolean) {
+        rememberChat(n)
         val result = store.upsert(n)
         result.evicted.forEach { send(Messages.remove(it.id)) }
         if (!result.changed) return // re-posted without visible change: nothing to send
@@ -186,6 +202,9 @@ object Hub {
         store.snapshot().forEach { send(notifMessage(it, alert = false)) }
         val call = calls?.current
         if (call != null && prefs.forwardCalls) send(Messages.call(call.state, call.number, call.name))
+        // Sent ahead, so the W800i's "New message" screens open without waiting.
+        send(Messages.favourites(ContactFinder.favourites(appContext)))
+        send(chatsMessage())
     }
 
     fun handle(cmd: HandsetCommand) {
@@ -204,6 +223,13 @@ object Hub {
             is HandsetCommand.Reply -> status(reply(cmd.id, cmd.text))
             is HandsetCommand.Read -> status(markRead(cmd.id))
             is HandsetCommand.Dismiss -> status(dismiss(cmd.id))
+            is HandsetCommand.Find -> send(Messages.found(cmd.token, ContactFinder.search(appContext, cmd.query)))
+            is HandsetCommand.SendChat -> status(sendToChat(cmd.chatId, cmd.text))
+            is HandsetCommand.SendSms -> {
+                val result = SmsSender.send(appContext, cmd.number, cmd.text)
+                event("New SMS from W800i to ${cmd.number}: $result")
+                status(result)
+            }
             is HandsetCommand.Unknown -> Log.d(TAG, "Ignoring unknown message: ${cmd.line}")
         }
     }
@@ -226,19 +252,35 @@ object Hub {
             return "Test reply received"
         }
         val action = entry.n.replyAction ?: return "This message cannot be answered"
-        val inputs = action.remoteInputs ?: return "This message cannot be answered"
+        if (!sendViaAction(action, text)) return "Reply failed"
+        event("Reply sent to ${entry.n.title}")
+        markReadAfterReply(entry)
+        return "Reply sent"
+    }
+
+    /** New message to a remembered chat, through its last known reply action. */
+    private fun sendToChat(chatId: Int, text: String): String {
+        val chat = recentChats.byId(chatId) ?: return "Chat no longer available"
+        if (!sendViaAction(chat.action, text)) {
+            return "Sending failed - wait for a new message from ${chat.title}"
+        }
+        event("New message from W800i to ${chat.title}")
+        return "Message sent"
+    }
+
+    /** Fills in the inline-reply [RemoteInput] of [action] with [text] and fires it. */
+    private fun sendViaAction(action: Notification.Action, text: String): Boolean {
+        val inputs = action.remoteInputs ?: return false
         return try {
             val intent = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
             val results = Bundle().apply { inputs.forEach { putCharSequence(it.resultKey, text) } }
             RemoteInput.addResultsToIntent(inputs, intent, results)
             RemoteInput.setResultsSource(intent, RemoteInput.SOURCE_FREE_FORM_INPUT)
             action.actionIntent.send(appContext, 0, intent)
-            event("Reply sent to ${entry.n.title}")
-            markReadAfterReply(entry)
-            "Reply sent"
+            true
         } catch (e: Exception) {
-            Log.w(TAG, "Reply failed", e)
-            "Reply failed"
+            Log.w(TAG, "Sending through notification action failed", e)
+            false
         }
     }
 
