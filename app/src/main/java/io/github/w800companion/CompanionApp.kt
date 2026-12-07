@@ -16,10 +16,18 @@ class CompanionApp : Application() {
             description = getString(R.string.channel_link_description)
             setShowBadge(false)
         }
-        getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        val send = NotificationChannel(
+            CHANNEL_SEND,
+            "Messages to finish",
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = "WhatsApp messages typed on the W800i that need a tap on the phone"
+        }
+        getSystemService(NotificationManager::class.java).createNotificationChannels(listOf(channel, send))
     }
 
     companion object {
         const val CHANNEL_LINK = "link"
+        const val CHANNEL_SEND = "send"
     }
 }

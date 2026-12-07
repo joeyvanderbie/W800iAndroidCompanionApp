@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.RemoteInput
 import android.content.Context
+import androidx.core.content.edit
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -15,7 +16,8 @@ import io.github.w800companion.calls.CallController
 import io.github.w800companion.link.BluetoothLink
 import io.github.w800companion.contacts.ContactFinder
 import io.github.w800companion.notifications.AlertPolicy
-import io.github.w800companion.notifications.RecentChats
+import io.github.w800companion.notifications.ChatDirectory
+import io.github.w800companion.notifications.WhatsAppOpener
 import io.github.w800companion.protocol.ChatRow
 import io.github.w800companion.sms.SmsSender
 import io.github.w800companion.notifications.ForwardedNotification
@@ -123,16 +125,24 @@ object Hub {
         store.remove(key)?.let { send(Messages.remove(it.id)) }
     }
 
-    /** Chats a new WhatsApp message can be sent to (see [RecentChats]). */
-    private val recentChats = RecentChats<Notification.Action>()
-
-    private fun rememberChat(n: ForwardedNotification) {
-        val action = n.replyAction ?: return
-        if (n.app != "WA" && n.app != "WAB") return
-        if (recentChats.remember(n.app, n.title, action, n.newestMessageAt)) send(chatsMessage())
+    /** WhatsApp chats a new message can be sent to, stored across restarts (see [ChatDirectory]). */
+    private val chatDirectory by lazy {
+        val sp = appContext.getSharedPreferences("chats", Context.MODE_PRIVATE)
+        ChatDirectory<Notification.Action>(object : ChatDirectory.Storage {
+            override fun load(): String? = sp.getString("directory", null)
+            override fun save(data: String) = sp.edit { putString("directory", data) }
+        })
     }
 
-    private fun chatsMessage() = Messages.chats(recentChats.list().map { ChatRow(it.id, it.app, it.title) })
+    private fun rememberChat(n: ForwardedNotification) {
+        if (n.app != "WA" && n.app != "WAB") return
+        if (n.replyAction == null && n.text.isEmpty()) return
+        if (chatDirectory.remember(n.app, n.title, n.isGroup, n.replyAction, n.newestMessageAt)) send(chatsMessage())
+    }
+
+    private fun chatsMessage() = Messages.chats(
+        chatDirectory.list().map { ChatRow(it.id, it.app, it.title, chatDirectory.isLive(it)) },
+    )
 
     private fun forward(n: ForwardedNotification, alert: Boolean) {
         rememberChat(n)
@@ -258,14 +268,23 @@ object Hub {
         return "Reply sent"
     }
 
-    /** New message to a remembered chat, through its last known reply action. */
+    /**
+     * New message to a stored chat: directly through its reply action when the
+     * link is live, otherwise the phone offers to open WhatsApp (tap + Send).
+     */
     private fun sendToChat(chatId: Int, text: String): String {
-        val chat = recentChats.byId(chatId) ?: return "Chat no longer available"
-        if (!sendViaAction(chat.action, text)) {
-            return "Sending failed - wait for a new message from ${chat.title}"
+        val chat = chatDirectory.byId(chatId) ?: return "Chat no longer available"
+        val action = chatDirectory.action(chat)
+        if (action != null) {
+            if (sendViaAction(action, text)) {
+                event("New message from W800i to ${chat.title}")
+                return "Message sent"
+            }
+            chatDirectory.forgetAction(chat) // the link stopped working
+            send(chatsMessage())
         }
-        event("New message from W800i to ${chat.title}")
-        return "Message sent"
+        event("New message to ${chat.title}: waiting for a tap on the phone")
+        return WhatsAppOpener.offer(appContext, chat, text)
     }
 
     /** Fills in the inline-reply [RemoteInput] of [action] with [text] and fires it. */

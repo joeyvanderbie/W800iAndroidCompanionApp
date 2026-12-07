@@ -136,7 +136,7 @@ Choosing *Exit* stops the app and the connection.
 | New-message pop-up → **Reply** / **Mark read** / **Dismiss** / **Open** / **Close** | The same options as the message screen, plus Open for the whole chat. If the message woke the app from the background, it goes back to the background afterwards. |
 | Message → **Reply** | Type with T9, **Send**; sent through WhatsApp/SMS's own reply action. The chat is then marked as read on the Android phone. |
 | Message → **Mark read** / **Dismiss** | Marks the chat read / removes the notification on the Android phone. |
-| List → Menu → **New message** | Start a new message: a *recent WhatsApp chat* (people and groups that messaged you since the Android app started), or an **SMS**: *Choose contact...* opens your favourite contacts (★ in the Fairphone's contacts app) right away, *Search...* replaces them with matching contacts; or *Enter number...*. The SMS is sent from the Fairphone's number. |
+| List → Menu → **New message** | Start a new message: a **WhatsApp chat** (people and groups that ever messaged you; the list is stored on the Fairphone). Chats marked *(phone)* have no direct link right now: the Fairphone shows a notification, tap it and press Send in WhatsApp. Or an **SMS**: *Choose contact...* opens your favourite contacts (★ in the Fairphone's contacts app) right away, *Search...* replaces them with matching contacts; or *Enter number...*. The SMS is sent from the Fairphone's number. |
 | List → **Refresh list** | Re-sends all current notifications. |
 | List → **Reconnect** | Reconnects right away (it also retries by itself). |
 | List → **Choose phone** | Pick a different Android phone. |

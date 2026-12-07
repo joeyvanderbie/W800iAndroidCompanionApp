@@ -31,8 +31,12 @@ object Messages {
     fun found(token: String, rows: List<ContactRow>) =
         Wire.join("FOUND", token, table(rows.map { listOf(it.name, it.label, it.number) }))
 
-    /** Recent WhatsApp chats a new message can be sent to: rows of id, app, title. */
-    fun chats(rows: List<ChatRow>) = Wire.join("CHATS", table(rows.map { listOf(it.id.toString(), it.app, it.title) }))
+    /**
+     * WhatsApp chats a new message can be sent to: rows of id, app, title,
+     * link ("L" = direct, "P" = finish on the phone).
+     */
+    fun chats(rows: List<ChatRow>) =
+        Wire.join("CHATS", table(rows.map { listOf(it.id.toString(), it.app, it.title, if (it.live) "L" else "P") }))
 
     /**
      * A small table inside one field: rows separated by LF, columns by TAB
@@ -46,8 +50,8 @@ object Messages {
 /** A contact phone number offered for a new SMS. */
 data class ContactRow(val name: String, val label: String, val number: String)
 
-/** A recent chat a new WhatsApp message can be sent to. */
-data class ChatRow(val id: Int, val app: String, val title: String)
+/** A chat a new WhatsApp message can be sent to; [live] = directly, else finished on the phone. */
+data class ChatRow(val id: Int, val app: String, val title: String, val live: Boolean = true)
 
 enum class CallState { RINGING, ACTIVE, IDLE }
 

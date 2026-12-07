@@ -15,7 +15,7 @@ import javax.microedition.lcdui.TextField;
  *
  * <pre>
  *   New message                    SMS: favourites            To Anna (SMS)
- *   ▾ WhatsApp - recent chats      Search...                  [T9 text]
+ *   ▾ WhatsApp chats               Search...                  [T9 text]
  *     Anna                  ──▶    Anna de Vries (Mobile) ──▶
  *     Family                       Piet (Work)
  *   ▾ SMS
@@ -48,7 +48,7 @@ public final class NewMessageFlow implements CommandListener {
     private static final String ROW_SEARCH = "S";
 
     private final Host host;
-    private Vector chats = new Vector();      // String[] {id, app, title}
+    private Vector chats = new Vector();      // String[] {id, app, title, link: L|P}
     private Vector favourites = new Vector(); // String[] {name, label, number}
 
     private final Command cmdSelect = new Command("Select", Command.OK, 1);
@@ -116,7 +116,7 @@ public final class NewMessageFlow implements CommandListener {
         }
         List list = new List("New message", List.IMPLICIT);
         Vector rows = new Vector();
-        list.append("WhatsApp - recent chats", host.icon("open"));
+        list.append("WhatsApp chats", host.icon("open"));
         rows.addElement(ROW_HEADER);
         if (chats.isEmpty()) {
             list.append("(none yet)", null);
@@ -124,7 +124,9 @@ public final class NewMessageFlow implements CommandListener {
         }
         for (int i = 0; i < chats.size(); i++) {
             String[] c = (String[]) chats.elementAt(i);
-            list.append(col(c, 2), host.icon("wa"));
+            // "P": no direct link right now - the phone opens WhatsApp and the
+            // user finishes with a tap there.
+            list.append(col(c, 2) + ("P".equals(col(c, 3)) ? " (phone)" : ""), host.icon("wa"));
             rows.addElement(c);
         }
         list.append("SMS", host.icon("open"));

@@ -97,6 +97,7 @@ object NotificationExtractor {
             time = formatTime(sbn.postTime),
             date = formatDate(sbn.postTime),
             newestMessageAt = newestAt,
+            isGroup = style?.isGroupConversation == true,
             lastFromMe = lastFromMe,
             count = unread,
             chat = chat,

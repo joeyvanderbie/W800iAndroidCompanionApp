@@ -52,7 +52,7 @@ cached URL stops working.
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
 | `FAVS` | `table` | Favourite contacts (★ in the phone's contacts app) for new SMS messages; rows `name TAB label TAB number`. Sent with every full sync. |
-| `CHATS` | `table` | Recent WhatsApp chats a new message can be sent to, newest first; rows `id TAB app TAB title`. Sent with every full sync and whenever the list changes. |
+| `CHATS` | `table` | WhatsApp chats a new message can be sent to, newest first (stored on the phone, at most 50); rows `id TAB app TAB title TAB link`, link `L` = sent directly, `P` = the phone shows a notification that opens WhatsApp with the text, the user taps Send there. Sent with every full sync and whenever the list changes. |
 | `FOUND` | `token`, `table` | Answer to `FIND`: matching contacts, rows as in `FAVS` (at most 20). |
 
 Field details:
@@ -120,13 +120,15 @@ Field details:
 LF (escaped `\n` on the wire), columns by TAB. Tabs and newlines inside values
 are replaced by spaces.
 
-### Why "recent" chats
+### WhatsApp chats: direct or "finish on the phone"
 
-WhatsApp offers no way for other apps to send messages. A new WhatsApp message
-is sent through the inline-reply action of that chat's last notification, which
-the phone remembers for up to 20 chats that messaged us since the app started
-(also after the notification is gone). Chats that have not messaged us since
-then cannot be offered.
+WhatsApp offers no way for other apps to send messages. The phone stores every
+chat (people and groups) that messaged us, across restarts. A message is sent
+directly through the inline-reply action of the chat's last notification when
+that link is still known (`L`); Android cannot store these links, so after a
+restart, or for an old chat, the phone shows a notification instead (`P`):
+tapping it opens WhatsApp with the text typed in (people by their WhatsApp
+number from the contacts, groups through WhatsApp's chat picker).
 
 ## Example session
 
