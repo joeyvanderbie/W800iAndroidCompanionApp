@@ -3,14 +3,14 @@ package io.github.w800companion.notifications
 import io.github.w800companion.protocol.Wire
 
 /**
- * All WhatsApp chats (people and groups) that ever messaged us, so the W800i
+ * All WhatsApp and Signal chats (people and groups) that ever messaged us, so the W800i
  * can start a new message to any of them.
  *
  * - The chat list itself is stored (via [Storage]) and survives restarts.
  * - The *link* to a chat - the inline-reply action of its last notification -
  *   only lives in memory: Android cannot store it. A chat with a link is
  *   "live" and a message goes out directly; for the others the phone has to
- *   open WhatsApp (see WhatsAppOpener).
+ *   open the app (see ChatOpener).
  *
  * Generic in the action type so it can be unit tested without Android.
  */

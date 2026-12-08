@@ -14,28 +14,37 @@ import io.github.w800companion.R
 import io.github.w800companion.contacts.ContactFinder
 
 /**
- * Fallback for a new WhatsApp message to a chat without a live reply link
+ * Fallback for a new WhatsApp or Signal message to a chat without a live reply link
  * (see [ChatDirectory]): the phone shows a notification "Send to <chat>";
  * tapping it opens WhatsApp with the text already typed, and the user only
  * presses Send.
  *
  * A notification is used because Android does not let a background app
  * open another app on screen, and the user has to unlock the phone anyway.
- * People are opened directly by their WhatsApp number (from the contacts);
- * for groups WhatsApp opens its chat picker with the text.
+ * People are opened directly by their number (from the contacts): WhatsApp
+ * with the text typed in, Signal where it supports that; otherwise, and for
+ * groups, the app's share picker opens with the text.
  */
-object WhatsAppOpener {
-    private const val TAG = "WhatsAppOpener"
+object ChatOpener {
+    private const val TAG = "ChatOpener"
     private var nextNotificationId = 1000
 
     fun offer(context: Context, chat: ChatDirectory.Chat, text: String): String {
         if (context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return context.getString(R.string.allow_notifications)
         }
-        val pkg = if (chat.app == "WAB") NotificationExtractor.WHATSAPP_BUSINESS else NotificationExtractor.WHATSAPP
+        val pkg = when (chat.app) {
+            "WAB" -> NotificationExtractor.WHATSAPP_BUSINESS
+            "SIG" -> NotificationExtractor.SIGNAL
+            else -> NotificationExtractor.WHATSAPP
+        }
         val number = if (chat.isGroup) null else ContactFinder.whatsAppNumber(context, chat.title)
-        val intent = (if (number != null) chatIntent(context, pkg, number, text) else null)
-            ?: shareIntent(pkg, text)
+        val direct = when {
+            number == null -> null
+            chat.app == "SIG" -> signalChatIntent(context, number, text)
+            else -> chatIntent(context, pkg, number, text)
+        }
+        val intent = direct ?: shareIntent(pkg, text)
         val id = synchronized(this) { nextNotificationId++ }
         val tap = PendingIntent.getActivity(
             context, id, intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
@@ -74,7 +83,20 @@ object WhatsAppOpener {
         return candidates.firstOrNull { it.resolveActivity(context.packageManager) != null }
     }
 
-    /** WhatsApp's chat picker with [text], for groups and unknown numbers. */
+    /**
+     * Signal cannot open a chat with text typed in through a link; it does
+     * handle "smsto:" for a number (with the text) on many versions. When it
+     * does not, the caller falls back to Signal's share picker.
+     */
+    private fun signalChatIntent(context: Context, number: String, text: String): Intent? {
+        val intent = Intent(Intent.ACTION_SENDTO, "smsto:+$number".toUri())
+            .setPackage(NotificationExtractor.SIGNAL)
+            .putExtra("sms_body", text)
+            .putExtra(Intent.EXTRA_TEXT, text)
+        return intent.takeIf { it.resolveActivity(context.packageManager) != null }
+    }
+
+    /** The app's share picker with [text] (choose the chat), for groups and unknown numbers. */
     private fun shareIntent(pkg: String, text: String): Intent =
         Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text).setPackage(pkg)
 }

@@ -36,6 +36,7 @@
     <string name="start">Start</string>
     <string name="grant_bluetooth_first">Geef eerst toestemming voor Bluetooth.</string>
     <string name="opt_whatsapp">WhatsApp-berichten</string>
+    <string name="opt_signal">Signal-berichten</string>
     <string name="opt_sms">Sms-berichten</string>
     <string name="opt_calls">Telefoongesprekken</string>
     <string name="opt_boot">Starten als de telefoon opstart</string>

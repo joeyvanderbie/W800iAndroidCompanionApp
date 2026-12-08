@@ -228,12 +228,14 @@ private fun StatusCard(state: LinkState, lastEvent: String, canStart: Boolean) {
 private fun Options() {
     val prefs = Hub.prefs
     var whatsApp by remember { mutableStateOf(prefs.forwardWhatsApp) }
+    var signal by remember { mutableStateOf(prefs.forwardSignal) }
     var sms by remember { mutableStateOf(prefs.forwardSms) }
     var calls by remember { mutableStateOf(prefs.forwardCalls) }
     var secure by remember { mutableStateOf(prefs.secureLink) }
     var boot by remember { mutableStateOf(prefs.startOnBoot) }
 
     ToggleRow(stringResource(R.string.opt_whatsapp), whatsApp) { whatsApp = it; prefs.forwardWhatsApp = it }
+    ToggleRow(stringResource(R.string.opt_signal), signal) { signal = it; prefs.forwardSignal = it }
     ToggleRow(stringResource(R.string.opt_sms), sms) { sms = it; prefs.forwardSms = it }
     ToggleRow(stringResource(R.string.opt_calls), calls) { calls = it; prefs.forwardCalls = it }
     ToggleRow(stringResource(R.string.opt_boot), boot) { boot = it; prefs.startOnBoot = it }

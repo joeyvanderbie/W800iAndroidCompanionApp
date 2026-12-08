@@ -17,6 +17,13 @@ object NotificationExtractor {
 
     const val WHATSAPP = "com.whatsapp"
     const val WHATSAPP_BUSINESS = "com.whatsapp.w4b"
+    const val SIGNAL = "org.thoughtcrime.securesms"
+
+    /** Chat apps: their incoming-call notifications are not phone calls. */
+    val MESSENGERS = setOf(WHATSAPP, WHATSAPP_BUSINESS, SIGNAL)
+
+    /** App tags of chats a new message can be sent to (see ChatDirectory). */
+    val CHAT_APPS = setOf("WA", "WAB", "SIG")
 
     /** Common SMS apps, in addition to whatever the default SMS app is. */
     private val KNOWN_SMS_APPS = setOf(
@@ -39,6 +46,7 @@ object NotificationExtractor {
     fun appTag(pkg: String, prefs: Prefs, defaultSmsPackage: String?): String? = when {
         pkg == WHATSAPP -> "WA".takeIf { prefs.forwardWhatsApp }
         pkg == WHATSAPP_BUSINESS -> "WAB".takeIf { prefs.forwardWhatsApp }
+        pkg == SIGNAL -> "SIG".takeIf { prefs.forwardSignal }
         pkg == defaultSmsPackage || pkg in KNOWN_SMS_APPS -> "SMS".takeIf { prefs.forwardSms }
         else -> null
     }

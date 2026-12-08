@@ -17,7 +17,7 @@ import io.github.w800companion.link.BluetoothLink
 import io.github.w800companion.contacts.ContactFinder
 import io.github.w800companion.notifications.AlertPolicy
 import io.github.w800companion.notifications.ChatDirectory
-import io.github.w800companion.notifications.WhatsAppOpener
+import io.github.w800companion.notifications.ChatOpener
 import io.github.w800companion.protocol.ChatRow
 import io.github.w800companion.sms.SmsSender
 import io.github.w800companion.notifications.ForwardedNotification
@@ -111,7 +111,7 @@ object Hub {
         val n = sbn.notification
         // The dialer's incoming-call notification often knows the caller's
         // name even when it is not in the contacts.
-        if (n.category == Notification.CATEGORY_CALL && sbn.packageName != NotificationExtractor.WHATSAPP) {
+        if (n.category == Notification.CATEGORY_CALL && sbn.packageName !in NotificationExtractor.MESSENGERS) {
             n.extras.getCharSequence(Notification.EXTRA_TITLE)?.let { calls?.offerCallerName(it.toString()) }
         }
         val forwarded = try {
@@ -127,7 +127,7 @@ object Hub {
         store.remove(key)?.let { send(Messages.remove(it.id)) }
     }
 
-    /** WhatsApp chats a new message can be sent to, stored across restarts (see [ChatDirectory]). */
+    /** WhatsApp and Signal chats a new message can be sent to, stored across restarts (see [ChatDirectory]). */
     private val chatDirectory by lazy {
         val sp = appContext.getSharedPreferences("chats", Context.MODE_PRIVATE)
         ChatDirectory<Notification.Action>(object : ChatDirectory.Storage {
@@ -137,7 +137,7 @@ object Hub {
     }
 
     private fun rememberChat(n: ForwardedNotification) {
-        if (n.app != "WA" && n.app != "WAB") return
+        if (n.app !in NotificationExtractor.CHAT_APPS) return
         if (n.replyAction == null && n.text.isEmpty()) return
         if (chatDirectory.remember(n.app, n.title, n.isGroup, n.replyAction, n.newestMessageAt)) send(chatsMessage())
     }
@@ -286,7 +286,7 @@ object Hub {
             send(chatsMessage())
         }
         event(s(R.string.ev_waiting_tap, chat.title))
-        return WhatsAppOpener.offer(appContext, chat, text)
+        return ChatOpener.offer(appContext, chat, text)
     }
 
     /** Fills in the inline-reply [RemoteInput] of [action] with [text] and fires it. */

@@ -24,10 +24,10 @@ CallController ──────►   Hub  ◄──── HandsetCommand.parse
 | `CompanionService` | Foreground service (`connectedDevice`). Owns the `BluetoothLink` and `CallController`, sends keep-alive pings, updates the status notification. |
 | `BluetoothLink` | RFCOMM server registered under the service UUID. One handset at a time, only bonded devices. Reader loop + writer coroutine on `Dispatchers.IO`. |
 | `ForwarderListenerService` | `NotificationListenerService`; passes everything to `Hub`. |
-| `NotificationExtractor` | Filters WhatsApp / WhatsApp Business / SMS, flattens `MessagingStyle` chats, finds the reply and mark-as-read actions. |
+| `NotificationExtractor` | Filters WhatsApp / WhatsApp Business / Signal / SMS, flattens `MessagingStyle` chats, finds the reply and mark-as-read actions. |
 | `NotificationStore` | Maps Android notification keys to short numeric ids for the wire; detects real content changes so re-posts don't buzz. |
 | `ChatDirectory` | Stores up to 50 WhatsApp chats across restarts, plus (in memory only) the newest reply action of each - the "live link" for sending directly. |
-| `WhatsAppOpener` | Fallback without a live link: a notification that opens WhatsApp with the text typed in (chat by WhatsApp number, or the chat picker for groups). |
+| `ChatOpener` | Fallback without a live link: a notification that opens WhatsApp (chat by number, text typed in) or Signal (chat by number where supported), or the app's share picker for groups. |
 | `ContactFinder` / `SmsSender` | Favourite contacts and contact search for new SMS messages; sending SMS through `SmsManager`. |
 | `CallController` | Call state from `PHONE_STATE`, caller name from contacts, answer/end through `TelecomManager`, silence by muting the ring stream. |
 | `Hub` | Singleton that connects the above. Android creates the listener service and the foreground service independently, so they meet here. |

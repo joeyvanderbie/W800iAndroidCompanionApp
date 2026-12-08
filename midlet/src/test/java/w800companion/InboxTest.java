@@ -114,4 +114,16 @@ public class InboxTest {
         assertEquals(60, label.length());
         assertTrue(label.endsWith("~"));
     }
+
+    @Test
+    public void signalHasItsOwnInboxAfterWhatsApp() {
+        Vector v = sample();
+        v.insertElementAt(n("20", "SIG", "Kees", "Hoi via Signal", 1, "15:00"), 0);
+        List<String> rows = labels(new Inbox().rows(v));
+        int wa = rows.indexOf("# WhatsApp (3)");
+        int sig = rows.indexOf("# Signal (1)");
+        int sms = rows.indexOf("# SMS (1)");
+        assertTrue(rows.toString(), wa >= 0 && sig > wa && sms > sig);
+        assertEquals("  Kees: Hoi via Signal", rows.get(sig + 1));
+    }
 }

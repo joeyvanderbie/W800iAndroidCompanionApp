@@ -15,7 +15,7 @@ import javax.microedition.lcdui.TextField;
  *
  * <pre>
  *   New message                    SMS: favourites            To Anna (SMS)
- *   ▾ WhatsApp chats               Search...                  [T9 text]
+ *   ▾ Chats (WhatsApp, Signal)     Search...                  [T9 text]
  *     Anna                  ──▶    Anna de Vries (Mobile) ──▶
  *     Family                       Piet (Work)
  *   ▾ SMS
@@ -116,7 +116,7 @@ public final class NewMessageFlow implements CommandListener {
         }
         List list = new List(T.t("New message"), List.IMPLICIT);
         Vector rows = new Vector();
-        list.append(T.t("WhatsApp chats"), host.icon("open"));
+        list.append(T.t("Chats"), host.icon("open"));
         rows.addElement(ROW_HEADER);
         if (chats.isEmpty()) {
             list.append(T.t("(none yet)"), null);
@@ -126,7 +126,8 @@ public final class NewMessageFlow implements CommandListener {
             String[] c = (String[]) chats.elementAt(i);
             // "P": no direct link right now - the phone opens WhatsApp and the
             // user finishes with a tap there.
-            list.append(col(c, 2) + ("P".equals(col(c, 3)) ? " " + T.t("(phone)") : ""), host.icon("wa"));
+            list.append(col(c, 2) + ("P".equals(col(c, 3)) ? " " + T.t("(phone)") : ""),
+                    host.icon("SIG".equals(col(c, 1)) ? "signal" : "wa"));
             rows.addElement(c);
         }
         list.append("SMS", host.icon("open"));
@@ -219,11 +220,11 @@ public final class NewMessageFlow implements CommandListener {
         host.showScreen(numberBox);
     }
 
-    private void compose(String kind, String target, String toLabel, Displayable returnTo) {
+    private void compose(String kind, String target, String toLabel, String via, Displayable returnTo) {
         composeTarget = new String[] {kind, target};
         composeReturn = returnTo;
         String t = toLabel.length() > 18 ? toLabel.substring(0, 18) : toLabel;
-        composeBox = new TextBox(T.t("To") + " " + t + ("SMS".equals(kind) ? " (SMS)" : " (WhatsApp)"), "", 500, TextField.ANY);
+        composeBox = new TextBox(T.t("To") + " " + t + " (" + via + ")", "", 500, TextField.ANY);
         composeBox.addCommand(cmdSend);
         composeBox.addCommand(cmdCancel);
         composeBox.setCommandListener(this);
@@ -242,7 +243,7 @@ public final class NewMessageFlow implements CommandListener {
                 Object row = selected(chooser, chooserRows);
                 if (row instanceof String[]) {
                     String[] chat = (String[]) row;
-                    compose("CHAT", col(chat, 0), col(chat, 2), chooser);
+                    compose("CHAT", col(chat, 0), col(chat, 2), "SIG".equals(col(chat, 1)) ? "Signal" : "WhatsApp", chooser);
                 } else if (ROW_CHOOSE_CONTACT.equals(row)) {
                     showContacts();
                 } else if (ROW_ENTER_NUMBER.equals(row)) {
@@ -258,7 +259,7 @@ public final class NewMessageFlow implements CommandListener {
                     showSearchBox();
                 } else if (row instanceof String[]) {
                     String[] contact = (String[]) row;
-                    compose("SMS", col(contact, 2), col(contact, 0), contacts);
+                    compose("SMS", col(contact, 2), col(contact, 0), "SMS", contacts);
                 }
             }
         } else if (d == searchBox) {
@@ -270,7 +271,7 @@ public final class NewMessageFlow implements CommandListener {
         } else if (d == numberBox) {
             if (c == cmdOk && numberBox.getString().trim().length() > 0) {
                 String number = numberBox.getString().trim();
-                compose("SMS", number, number, chooser);
+                compose("SMS", number, number, "SMS", chooser);
             } else if (c == cmdBack) {
                 host.showScreen(chooser);
             }

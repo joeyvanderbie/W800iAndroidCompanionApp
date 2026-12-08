@@ -52,7 +52,7 @@ cached URL stops working.
 | `CALL` | `state`, `number`, `name` | Phone call state changed. |
 | `STATUS` | `message` | Short human readable result, e.g. `Reply sent`. Shown as a pop-up. |
 | `FAVS` | `table` | Favourite contacts (★ in the phone's contacts app) for new SMS messages; rows `name TAB label TAB number`. Sent with every full sync. |
-| `CHATS` | `table` | WhatsApp chats a new message can be sent to, newest first (stored on the phone, at most 50); rows `id TAB app TAB title TAB link`, link `L` = sent directly, `P` = the phone shows a notification that opens WhatsApp with the text, the user taps Send there. Sent with every full sync and whenever the list changes. |
+| `CHATS` | `table` | WhatsApp and Signal chats (app `WA`, `WAB` or `SIG`) a new message can be sent to, newest first (stored on the phone, at most 50); rows `id TAB app TAB title TAB link`, link `L` = sent directly, `P` = the phone shows a notification that opens WhatsApp with the text, the user taps Send there. Sent with every full sync and whenever the list changes. |
 | `FOUND` | `token`, `table` | Answer to `FIND`: matching contacts, rows as in `FAVS` (at most 20). |
 
 Field details:
@@ -60,7 +60,7 @@ Field details:
 * `id` – small decimal integer chosen by the phone, unique while the
   notification exists. Much shorter than Android notification keys.
 * `app` – short tag shown on the handset: `WA` (WhatsApp), `WAB` (WhatsApp
-  Business), `SMS`, `CALL` (missed call entries).
+  Business), `SIG` (Signal), `SMS`, `CALL` (missed call entries), `TEST`.
 * `text` – may contain newlines (escaped as `\n`), e.g. the last few messages
   of a chat as `Sender: message` lines. Already simplified for the W800i font:
   emoji become `*`, typographic quotes/dashes become ASCII.

@@ -10,6 +10,7 @@ class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
     var forwardWhatsApp by flag("forward_whatsapp", true)
+    var forwardSignal by flag("forward_signal", true)
     var forwardSms by flag("forward_sms", true)
     var forwardCalls by flag("forward_calls", true)
 

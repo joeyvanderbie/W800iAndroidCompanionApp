@@ -29,13 +29,13 @@ The project has two parts that talk over Bluetooth:
 * **Calls** – the W800i rings, vibrates and shows the caller's name and number.
   *Answer*, *Reject* and *Silence* from the W800i; *Hang up* during a call.
   Missed calls appear in the message list.
-* **WhatsApp** (and WhatsApp Business) – the last messages of each chat, group
-  sender names, **reply** with T9, **mark as read**, dismiss.
+* **WhatsApp** (and WhatsApp Business) and **Signal** – the last messages of
+  each chat, group sender names, **reply** with T9, **mark as read**, dismiss.
 * **SMS** – from the default SMS app (e.g. Google Messages), with reply.
 * **Readable chats** on the W800i: white background whatever the phone's theme,
   the other person's messages on the left, yours on the right, names in bold.
-* **New messages** from the W800i: to WhatsApp chats (people and groups that
-  ever messaged you, stored on the phone) and **SMS** to any contact, with your
+* **New messages** from the W800i: to WhatsApp and Signal chats (people and
+  groups that ever messaged you, stored on the phone) and **SMS** to any contact, with your
   favourite contacts listed first. Chats without a direct link are finished
   with one tap on the phone.
 * An **inbox per app** on the W800i: *Missed calls*, *WhatsApp*, *SMS* headers

@@ -41,6 +41,9 @@ public final class Notif {
         if ("WAB".equals(app)) {
             return "WhatsApp Business";
         }
+        if ("SIG".equals(app)) {
+            return "Signal";
+        }
         if ("SMS".equals(app)) {
             return "SMS";
         }

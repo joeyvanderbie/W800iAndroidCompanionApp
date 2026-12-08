@@ -112,7 +112,7 @@ public final class T {
             "Unknown number", "Onbekend nummer",
             "(audio on the Android phone)", "(geluid op de Android-telefoon)",
             // New message
-            "WhatsApp chats", "WhatsApp-chats",
+            "Chats", "Chats",
             "(none yet)", "(nog geen)",
             "(phone)", "(telefoon)",
             "Choose contact...", "Kies contact...",

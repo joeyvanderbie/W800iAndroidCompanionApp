@@ -36,6 +36,7 @@
     <string name="start">Start</string>
     <string name="grant_bluetooth_first">Grant the Bluetooth permission first.</string>
     <string name="opt_whatsapp">WhatsApp messages</string>
+    <string name="opt_signal">Signal messages</string>
     <string name="opt_sms">SMS messages</string>
     <string name="opt_calls">Phone calls</string>
     <string name="opt_boot">Start when the phone boots</string>

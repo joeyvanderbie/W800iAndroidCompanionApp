@@ -25,10 +25,11 @@
     <uses-feature android:name="android.hardware.bluetooth" android:required="true" />
     <uses-feature android:name="android.hardware.telephony" android:required="false" />
 
-    <!-- To check that WhatsApp can open a chat for messages finished on the phone -->
+    <!-- To check that WhatsApp / Signal can open a chat for messages finished on the phone -->
     <queries>
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <package android:name="org.thoughtcrime.securesms" />
     </queries>
 
     <application

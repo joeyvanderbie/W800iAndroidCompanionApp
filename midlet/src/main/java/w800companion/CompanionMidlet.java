@@ -72,6 +72,7 @@ public final class CompanionMidlet extends MIDlet
     private String selectedKey;
     private Image iconWhatsApp;
     private Image iconSms;
+    private Image iconSignal;
     private Image iconCall;
     private Image iconOther;
     private Image iconOpen;
@@ -145,6 +146,7 @@ public final class CompanionMidlet extends MIDlet
 
         iconWhatsApp = loadImage("/wa.png");
         iconSms = loadImage("/sms.png");
+        iconSignal = loadImage("/signal.png");
         iconCall = loadImage("/call.png");
         iconOther = loadImage("/other.png");
         iconOpen = loadImage("/open.png");
@@ -496,6 +498,9 @@ public final class CompanionMidlet extends MIDlet
     private Image iconFor(String section) {
         if ("WA".equals(section) || "WAB".equals(section)) {
             return iconWhatsApp;
+        }
+        if ("SIG".equals(section)) {
+            return iconSignal;
         }
         if ("SMS".equals(section)) {
             return iconSms;
@@ -881,6 +886,9 @@ public final class CompanionMidlet extends MIDlet
         }
         if ("sms".equals(name)) {
             return iconSms;
+        }
+        if ("signal".equals(name)) {
+            return iconSignal;
         }
         if ("open".equals(name)) {
             return iconOpen;

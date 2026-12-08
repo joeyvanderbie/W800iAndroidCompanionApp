@@ -136,7 +136,7 @@ Choosing *Exit* stops the app and the connection.
 | New-message pop-up → **Reply** / **Mark read** / **Dismiss** / **Open** / **Close** | The same options as the message screen, plus Open for the whole chat. If the message woke the app from the background, it goes back to the background afterwards. |
 | Message → **Reply** | Type with T9, **Send**; sent through WhatsApp/SMS's own reply action. The chat is then marked as read on the Android phone. |
 | Message → **Mark read** / **Dismiss** | Marks the chat read / removes the notification on the Android phone. |
-| List → Menu → **New message** | Start a new message: a **WhatsApp chat** (people and groups that ever messaged you; the list is stored on the Fairphone). Chats marked *(phone)* have no direct link right now: the Fairphone shows a notification, tap it and press Send in WhatsApp. Or an **SMS**: *Choose contact...* opens your favourite contacts (★ in the Fairphone's contacts app) right away, *Search...* replaces them with matching contacts; or *Enter number...*. The SMS is sent from the Fairphone's number. |
+| List → Menu → **New message** | Start a new message: a **WhatsApp or Signal chat** under *Chats* (people and groups that ever messaged you; the list is stored on the Fairphone). Chats marked *(phone)* have no direct link right now: the Fairphone shows a notification, tap it and press Send in WhatsApp / Signal (for Signal and for groups you may have to pick the chat). Or an **SMS**: *Choose contact...* opens your favourite contacts (★ in the Fairphone's contacts app) right away, *Search...* replaces them with matching contacts; or *Enter number...*. The SMS is sent from the Fairphone's number. |
 | List → **Refresh list** | Re-sends all current notifications. |
 | List → Menu → **About** | Version, author, a short explanation of the app, the connected phone and the license. |
 | List → **Reconnect** | Reconnects right away (it also retries by itself). |
@@ -164,7 +164,7 @@ for the first time, please check and note results:
 | W800i says *Service not found* | Make sure the Android app shows *Waiting for the W800i to connect*; press *Reconnect*. The service record is looked up again automatically. |
 | Connects and immediately disconnects | Remove the pairing on both phones and pair again. If it still fails, turn off *Secure Bluetooth link* in the app, press Stop and Start. |
 | *Bluetooth not allowed* on the W800i | Check the Java permissions (step 4). |
-| No WhatsApp/SMS messages | Check notification access (step 2), and that the option is enabled under *Forward*. WhatsApp's own notifications must be enabled. |
+| No WhatsApp/Signal/SMS messages | Check notification access (step 2), and that the option is enabled under *Forward*. The app's own notifications must be enabled, and in Signal *Notifications → Show* must include the message (not "No name or message"). |
 | Messages have no *Reply* | That notification has no inline reply button on Android either. |
 | Caller shown as *Unknown number* | Grant the phone permissions (incl. *call logs*) – the number needs that permission. |
 | The link stops after a while | Allow *Run in the background* (battery) and keep the status notification. |

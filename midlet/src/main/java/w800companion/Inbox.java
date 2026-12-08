@@ -26,7 +26,7 @@ public final class Inbox {
     public static final String CALLS = "CALL";
 
     /** Fixed section order; any other app follows in order of appearance. */
-    private static final String[] ORDER = {CALLS, "WA", "WAB", "SMS"};
+    private static final String[] ORDER = {CALLS, "WA", "WAB", "SIG", "SMS"};
 
     private static final int MAX_LABEL = 60;
 
@@ -136,6 +136,9 @@ public final class Inbox {
         }
         if ("WAB".equals(app)) {
             return "WhatsApp Business";
+        }
+        if ("SIG".equals(app)) {
+            return "Signal";
         }
         if ("SMS".equals(app)) {
             return "SMS";
